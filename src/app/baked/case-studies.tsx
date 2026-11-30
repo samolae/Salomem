@@ -266,8 +266,8 @@ const STUDIES: Study[] = [
   },
   {
     to: '/projects/mardi', title: 'Mardi Holding',
-    en: 'Graphic design for resort real estate in Batumi: investor presentations, sales-oriented content, renders and visual direction. Social media is a small part.',
-    ka: 'გრაფიკული დიზაინი საკურორტო უძრავი ქონებისთვის ბათუმში: ინვესტორების პრეზენტაციები, გაყიდვაზე ორიენტირებული კონტენტი, რენდერები და ვიზუალური მიმართულება. სოციალური მედია მცირე ნაწილია.',
+    en: 'Graphic design across the many projects of a resort developer in Batumi: investor presentations, sales-oriented content, renders and visual direction.',
+    ka: 'გრაფიკული დიზაინი ბათუმის საკურორტო დეველოპერის ბევრ პროექტში: ინვესტორების პრეზენტაციები, გაყიდვაზე ორიენტირებული კონტენტი, რენდერები და ვიზუალური მიმართულება.',
     tags: [{ en: 'Graphic design', ka: 'გრაფიკული დიზაინი' }, { en: 'Investor presentations', ka: 'ინვესტორების პრეზენტაციები' }, { en: 'Renders', ka: 'რენდერები' }, { en: 'Visual direction', ka: 'ვიზუალური მიმართულება' }, { en: 'Social media', ka: 'სოციალური მედია' }, { en: 'AI campaign', ka: 'AI კამპანია' }],
     cover: <MosaicCover bg="#1e3328" items={pool(md)} widths={[1, 1.3, 0.9, 1.1]} shift={2} />,
     peek: adsMardi4,

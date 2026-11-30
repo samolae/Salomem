@@ -4,10 +4,10 @@ import { Eye } from 'lucide-react';
 import { CaseLink } from '../components/case-transition';
 import { CtaLink, PageIntro, Reveal, T } from './ui';
 import { IMG, cld } from '../lib/cld';
-import { screenAurumMainHQ, schenkerSendung, unispaceLogin, adsCarmall1, adsCarmall2, adsCarmall3, adsMardi1, adsMardi2, adsMardi3, adsMardi4, adsTerminal1, adsTerminal2, adsTerminal3, adsTerminal5 } from './data';
+import { screenAurumMainHQ, schenkerSendung, unispaceLogin, adsCarmall1, adsCarmall2, adsCarmall3, adsMardi1, adsMardi2, adsMardi3, adsMardi4 } from './data';
 import { useI18n } from './i18n';
 import { MosaicCover } from './mosaic-cover';
-import { ar, gt, md, tm, cmReels } from './social-media';
+import { ar, gt, md, cmReels } from './social-media';
 import type { Media } from './social-case';
 
 /** a case's pieces with its films mixed in */
@@ -266,19 +266,11 @@ const STUDIES: Study[] = [
   },
   {
     to: '/projects/mardi', title: 'Mardi Holding',
-    en: 'Resort real estate in Batumi: AI-made scenes, short English lines and Georgian holiday posts.',
-    ka: 'საკურორტო უძრავი ქონება ბათუმში: AI სცენები, მოკლე ინგლისური ფრაზები და ქართული სადღესასწაულო პოსტები.',
-    tags: [{ en: 'Social media', ka: 'სოციალური მედია' }, { en: 'AI campaign', ka: 'AI კამპანია' }],
+    en: 'Graphic design for resort real estate in Batumi: investor presentations, sales-oriented content, renders and visual direction. Social media is a small part.',
+    ka: 'გრაფიკული დიზაინი საკურორტო უძრავი ქონებისთვის ბათუმში: ინვესტორების პრეზენტაციები, გაყიდვაზე ორიენტირებული კონტენტი, რენდერები და ვიზუალური მიმართულება. სოციალური მედია მცირე ნაწილია.',
+    tags: [{ en: 'Graphic design', ka: 'გრაფიკული დიზაინი' }, { en: 'Investor presentations', ka: 'ინვესტორების პრეზენტაციები' }, { en: 'Renders', ka: 'რენდერები' }, { en: 'Visual direction', ka: 'ვიზუალური მიმართულება' }, { en: 'Social media', ka: 'სოციალური მედია' }, { en: 'AI campaign', ka: 'AI კამპანია' }],
     cover: <MosaicCover bg="#1e3328" items={pool(md)} widths={[1, 1.3, 0.9, 1.1]} shift={2} />,
     peek: adsMardi4,
-  },
-  {
-    to: '/projects/terminal', title: 'Terminal',
-    en: 'Membership offers for coworking spaces: the space leads, the offer is one line.',
-    ka: 'შეთავაზებები ქოვორკინგ სივრცეებისთვის: მთავარი სივრცეა, შეთავაზება ერთი ხაზია.',
-    tags: [{ en: 'Social media', ka: 'სოციალური მედია' }],
-    cover: <MosaicCover bg="#121212" items={pool(tm)} widths={[1.25, 0.8, 1.1, 0.9]} shift={3} />,
-    peek: adsTerminal1,
   },
   {
     to: '/projects/aurum', title: 'AURUM',
@@ -383,7 +375,6 @@ const SOLVED: Record<string, [string, string]> = {
   '/projects/arena': ['Many sports and audiences, one recognisable brand.', 'ბევრი სპორტი და აუდიტორია, ერთი საცნობი ბრენდი.'],
   '/projects/gtcc': ['Five posts about one race, each with a reason to stop.', 'ხუთი პოსტი ერთ რბოლაზე, თითოს გაჩერების თავისი მიზეზით.'],
   '/projects/mardi': ['Sell homes still being built as a way of life, not a price per square metre.', 'ჯერ კიდევ მშენებარე სახლების გაყიდვა ცხოვრების წესად, და არა კვადრატულის ფასად.'],
-  '/projects/terminal': ['A discount every month, without looking like a flyer.', 'ყოველთვიური ფასდაკლება ისე, რომ ფლაერს არ დაემსგავსოს.'],
   '/projects/aurum': ['Crypto trading that feels calm and safe to a first-time investor.', 'კრიპტოვაჭრობა, რომელიც დამწყებ ინვესტორს მშვიდად და უსაფრთხოდ ეჩვენება.'],
   '/projects/schenker': ['Dense shipment forms turned into a clear step-by-step flow.', 'რთული გადაზიდვის ფორმები, ნაბიჯ-ნაბიჯ გასაგებ ნაკადად.'],
   '/projects/unispace': ['One work platform, so information no longer lives in many places.', 'ერთი სამუშაო პლატფორმა, რომ ინფორმაცია აღარ იყოს მიმოფანტული.'],

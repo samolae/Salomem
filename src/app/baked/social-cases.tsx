@@ -1,5 +1,5 @@
 import { SocialCase, type Media, type SocialCaseData } from './social-case';
-import { tm, md, cm, cmReels, gt, ar } from './social-media';
+import { md, cm, cmReels, gt, ar } from './social-media';
 
 /*
  * The social media brands, each told as its own case on the shared
@@ -22,32 +22,20 @@ const SECTOR: [string, string] = ['Sector', 'სექტორი'];
 const WORK: [string, string] = ['Work', 'სამუშაო'];
 const FORMAT: [string, string] = ['Formats', 'ფორმატები'];
 
-/* ── Terminal ─────────────────────────────────────────────────────── */
-export const TERMINAL: SocialCaseData = {
-  path: '/projects/terminal', brand: 'Terminal', handle: 'terminal.ge',
-  year: '2024',
-  avatar: `${CLD}/image/upload/f_auto,q_auto/v1773916799/terminal_hcftru.webp`,
-  tags: [SOCIAL, ADS, L('Offers', 'შეთავაზებები')],
-  facts: [fact(CLIENT, ['Terminal', 'ტერმინალი']), fact(['Year', 'წელი'], ['2024', '2024']), fact(SECTOR, ['Coworking and offices', 'ქოვორკინგი და ოფისები']), fact(WORK, ['Offer posts, stories', 'შეთავაზების პოსტები, სთორები']), fact(FORMAT, ['1:1, 9:16', '1:1, 9:16'])],
-  seo: { title: 'Terminal | Social Media Case Study', description: 'Membership offers for Terminal coworking spaces in Georgia: posts and stories where the space leads and the offer is one line.', keywords: 'Terminal, coworking, social media, ad design, Georgia, Salome Mosiava' },
-  cover: { bg: '#121212', reels: [tm[1], tm[2], tm[4]], line: L('Your 24/7 office', 'შენი 24/7 ოფისი') },
-  brief: L('Terminal runs coworking and office spaces. The brief: fill memberships with monthly offers, in English and in Georgian, for the feed and for stories.', 'ტერმინალი ქოვორკინგ და საოფისე სივრცეებს მართავს. ამოცანა: ყოველთვიური შეთავაზებებით წევრობების გაყიდვა, ინგლისურად და ქართულად, ფიდისა და სთორისთვის.'),
-  challenge: L('A discount every month can quickly look like a flyer. The posts had to sell the place first and the price second.', 'ყოველთვიური ფასდაკლება სწრაფად იქცევა ფლაერად. პოსტს ჯერ სივრცე უნდა გაეყიდა და მერე ფასი.'),
-  strategy: L('The space itself leads every post, the offer sits in one short line, and the same strip of facts runs along the bottom: 24/7 access, the Terminal card, free events. One frame, many months.', 'ყველა პოსტში მთავარი თავად სივრცეა, შეთავაზება ერთ მოკლე ხაზშია, ქვემოთ კი ერთი და იგივე ზოლი: 24/7 წვდომა, ტერმინალის ბარათი, უფასო ღონისძიებები. ერთი ჩარჩო, ბევრი თვე.'),
-  feed: tm, pair: [tm[0], tm[3]], strip: [tm[1], tm[2], tm[4], tm[0], tm[3]], wallBg: '#121212',
-};
-
 /* ── Mardi Holding ────────────────────────────────────────────────── */
 export const MARDI: SocialCaseData = {
   path: '/projects/mardi', brand: 'Mardi Holding', handle: 'mardi.holding',
+  // Salome is Mardi's graphic designer: presentations, sales content, renders and
+  // visual direction come first, and the posts this page shows are a small part
+  kind: L('Graphic Design', 'გრაფიკული დიზაინი'),
   avatar: `${CLD}/image/upload/f_auto,q_auto/v1773916799/mardi_dzhmgm.webp`,
-  tags: [SOCIAL, L('AI visuals', 'AI ვიზუალები'), L('Real estate', 'უძრავი ქონება')],
-  facts: [fact(CLIENT, ['Mardi Holding', 'მარდი ჰოლდინგი']), fact(SECTOR, ['Resort real estate, Batumi', 'საკურორტო უძრავი ქონება, ბათუმი']), fact(WORK, ['Posts, AI visuals', 'პოსტები, AI ვიზუალები']), fact(FORMAT, ['4:5', '4:5'])],
-  seo: { title: 'Mardi Holding | Social Media Case Study', description: 'Social media for Mardi Holding, resort real estate in Batumi: AI-made scenes, short English lines and Georgian holiday posts.', keywords: 'Mardi Holding, Batumi, real estate, social media, AI visuals, Salome Mosiava' },
+  tags: [L('Investor presentations', 'ინვესტორების პრეზენტაციები'), L('Sales-oriented content', 'გაყიდვაზე ორიენტირებული კონტენტი'), L('Renders', 'რენდერები'), L('Visual direction', 'ვიზუალური მიმართულება'), SOCIAL, L('AI visuals', 'AI ვიზუალები'), L('Real estate', 'უძრავი ქონება')],
+  facts: [fact(CLIENT, ['Mardi Holding', 'მარდი ჰოლდინგი']), fact(['Role', 'როლი'], ['Graphic designer', 'გრაფიკული დიზაინერი']), fact(SECTOR, ['Resort real estate, Batumi', 'საკურორტო უძრავი ქონება, ბათუმი']), fact(WORK, ['Investor presentations, sales-oriented content, renders, visual direction, social media', 'ინვესტორების პრეზენტაციები, გაყიდვაზე ორიენტირებული კონტენტი, რენდერები, ვიზუალური მიმართულება, სოციალური მედია'])],
+  seo: { title: 'Mardi Holding | Graphic Design Case Study', description: 'Graphic design for Mardi Holding, resort real estate in Batumi: investor presentations, sales-oriented content, renders and visual direction. Social media is a small part.', keywords: 'Mardi Holding, Batumi, real estate, graphic design, investor presentations, renders, visual direction, social media, Salome Mosiava' },
   cover: { bg: '#1e3328', reels: [md[1], md[0], md[2]], line: L('Resort living, Batumi', 'საკურორტო ცხოვრება, ბათუმი') },
-  brief: L('Mardi Holding builds resort residences on the Black Sea coast in Batumi. The feed speaks to buyers and investors.', 'მარდი ჰოლდინგი შავი ზღვის სანაპიროზე, ბათუმში, საკურორტო საცხოვრებლებს აშენებს. ფიდი მყიდველებსა და ინვესტორებს ელაპარაკება.'),
+  brief: L('Mardi Holding builds resort residences on the Black Sea coast in Batumi. I work as their graphic designer: investor presentations, sales-oriented content, renders and visual direction. Social media, shown on this page, is a small part of the work.', 'მარდი ჰოლდინგი შავი ზღვის სანაპიროზე, ბათუმში, საკურორტო საცხოვრებლებს აშენებს. მათთან გრაფიკულ დიზაინერად ვმუშაობ: ინვესტორების პრეზენტაციები, გაყიდვაზე ორიენტირებული კონტენტი, რენდერები და ვიზუალური მიმართულება. სოციალური მედია, რომელიც ამ გვერდზეა, სამუშაოს მცირე ნაწილია.'),
   challenge: L('Sell a place that is partly still being built, and make it feel like a life, not a price per square metre.', 'გაყიდო ადგილი, რომელიც ნაწილობრივ ჯერ შენდება, და ის ცხოვრებად აჩვენო და არა კვადრატული მეტრის ფასად.'),
-  strategy: L('AI-made scenes of the buildings in light and greenery, one short English line each (Resort living, Investment is not just numbers), a calm green frame, and Georgian posts for the holidays.', 'AI-ით შექმნილი სცენები შენობებით სინათლესა და სიმწვანეში, თითოზე ერთი მოკლე ინგლისური ფრაზა (Resort living, Investment is not just numbers), მშვიდი მწვანე ჩარჩო და ქართული პოსტები დღესასწაულებისთვის.'),
+  strategy: L('On social media: AI-made scenes of the buildings in light and greenery, one short English line each (Resort living, Investment is not just numbers), a calm green frame, and Georgian posts for the holidays.', 'სოციალურ მედიაში: AI-ით შექმნილი სცენები შენობებით სინათლესა და სიმწვანეში, თითოზე ერთი მოკლე ინგლისური ფრაზა (Resort living, Investment is not just numbers), მშვიდი მწვანე ჩარჩო და ქართული პოსტები დღესასწაულებისთვის.'),
   feed: md, pair: [md[3], md[4]], strip: [md[0], md[1], md[2], md[3], md[4]], wallBg: '#1e3328',
 };
 
@@ -96,7 +84,6 @@ export const ARENA: SocialCaseData = {
   feed: ar, pair: [ar[3], ar[5]], strip: [ar[4], ar[1], ar[6], ar[2], ar[7]], closing: [ar[0], ar[8]], wallBg: '#1557d6',
 };
 
-export const TerminalCase = () => <SocialCase d={TERMINAL} />;
 export const MardiCase = () => <SocialCase d={MARDI} />;
 export const CarmallCase = () => <SocialCase d={CARMALL} />;
 export const GtccCase = () => <SocialCase d={GTCC} />;

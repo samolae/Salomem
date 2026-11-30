@@ -1,5 +1,12 @@
 {
   "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/projects/terminal",
+      "destination": "/work/social-media-ads",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/",
@@ -14,7 +21,7 @@
       "destination": "/:page/index.html"
     },
     {
-      "source": "/projects/:slug(aurum|schenker|unispace|dasturi|fitmeal|gv-capital|scope|zummo|gagua|terminal|mardi|carmall|gtcc|arena)",
+      "source": "/projects/:slug(aurum|schenker|unispace|dasturi|fitmeal|gv-capital|scope|zummo|gagua|mardi|carmall|gtcc|arena)",
       "destination": "/projects/:slug/index.html"
     },
     {

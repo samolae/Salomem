@@ -7,7 +7,7 @@ const F = {
   site: '"Avenir Next Georgian", system-ui, sans-serif',
 };
 
-const BAKED_PATHS = new Set(['/', '/work', '/services', '/contact', '/projects/dasturi', '/projects/fitmeal', '/projects/gv-capital', '/projects/scope', '/projects/zummo', '/projects/gagua', '/projects/terminal', '/projects/mardi', '/projects/carmall', '/projects/gtcc', '/projects/arena', '/projects/aurum', '/projects/schenker', '/projects/unispace']);
+const BAKED_PATHS = new Set(['/', '/work', '/services', '/contact', '/projects/dasturi', '/projects/fitmeal', '/projects/gv-capital', '/projects/scope', '/projects/zummo', '/projects/gagua', '/projects/mardi', '/projects/carmall', '/projects/gtcc', '/projects/arena', '/projects/aurum', '/projects/schenker', '/projects/unispace']);
 
 /*
  * The dark layout of the older pages and the desktop cursor tag both use the

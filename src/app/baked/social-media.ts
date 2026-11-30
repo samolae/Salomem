@@ -2,7 +2,6 @@ import type { Media } from './social-case';
 import {
   adsCarmall1, adsCarmall2, adsCarmall3, adsCarmall4,
   adsMardi1, adsMardi2, adsMardi3, adsMardi4, adsMardi5,
-  adsTerminal1, adsTerminal2, adsTerminal3, adsTerminal4, adsTerminal5,
 } from './data';
 
 /* The pieces each social case shows, kept apart from the case pages so a
@@ -16,9 +15,7 @@ const film = (p: string, alt = ''): Media => ({
   video: true, w: 9, h: 16, alt,
 });
 
-export const tm = [im(adsTerminal1, 1, 1, 'Ready for a fresh start?'), im(adsTerminal2, 1, 1, '20% off this month'), im(adsTerminal3, 9, 16, 'Monthly memberships, story'), im(adsTerminal4, 1, 1, 'Discount on Terminal spaces'), im(adsTerminal5, 1, 1, '24/7 access')];
-
-export const md = [im(adsMardi1, 4, 5, "Europe's fastest growing"), im(adsMardi2, 4, 5, 'Resort living'), im(adsMardi3, 4, 5, 'Investment is not just numbers'), im(adsMardi4, 4, 5, 'That do more'), im(adsMardi5, 4, 5, "Happy Mother's Day")];
+export const md =[im(adsMardi1, 4, 5, "Europe's fastest growing"), im(adsMardi2, 4, 5, 'Resort living'), im(adsMardi3, 4, 5, 'Investment is not just numbers'), im(adsMardi4, 4, 5, 'That do more'), im(adsMardi5, 4, 5, "Happy Mother's Day")];
 
 export const cm = [im(adsCarmall1, 1, 1, 'Ford Fusion Hybrid, $7,000'), im(adsCarmall2, 1, 1, 'Happy New Year from Carmall'), im(adsCarmall3, 1, 1, 'Warranty'), im(adsCarmall4, 400, 152, '10 years of experience')];
 

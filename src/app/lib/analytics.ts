@@ -23,7 +23,59 @@ const FALLBACK_MS = 6000;
 
 type Gtag = (...args: unknown[]) => void;
 
+/*
+ * Salome's own visits: opening any page with ?notrack switches analytics
+ * off in that browser (Google Analytics and Vercel Web Analytics), ?track
+ * switches it back on. The flag lives in localStorage, so it has to be set
+ * once per browser and device. The parameter is removed from the address
+ * right away, so a copied link never carries it.
+ */
+const OPT_OUT_KEY = 'samole-notrack';
+
+export function isOptedOut(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem(OPT_OUT_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function applyOptOutParam() {
+  const url = new URL(window.location.href);
+  const off = url.searchParams.has('notrack');
+  const on = url.searchParams.has('track');
+  if (!off && !on) return;
+  try {
+    if (off) window.localStorage.setItem(OPT_OUT_KEY, '1');
+    else window.localStorage.removeItem(OPT_OUT_KEY);
+  } catch {
+    return; // storage blocked (private mode): nothing to remember
+  }
+  url.searchParams.delete('notrack');
+  url.searchParams.delete('track');
+  window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+  showNote(off ? 'Analytics off in this browser' : 'Analytics on in this browser');
+}
+
+function showNote(text: string) {
+  const el = document.createElement('div');
+  el.textContent = text;
+  el.setAttribute('role', 'status');
+  el.style.cssText =
+    'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483647;' +
+    'background:#111;color:#fff;font:500 14px/1.2 system-ui,sans-serif;padding:10px 14px;' +
+    'border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);transition:opacity .4s;pointer-events:none';
+  const add = () => document.body.appendChild(el);
+  if (document.body) add();
+  else window.addEventListener('DOMContentLoaded', add, { once: true });
+  setTimeout(() => { el.style.opacity = '0'; }, 3200);
+  setTimeout(() => el.remove(), 3700);
+}
+
 export function startAnalytics() {
+  applyOptOutParam();
+  if (isOptedOut()) return;
   const host = window.location.hostname;
   if (host === 'localhost' || host === '127.0.0.1' || host.endsWith('.local')) return;
 

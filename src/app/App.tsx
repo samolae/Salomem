@@ -4,6 +4,7 @@ import { RouterProvider, type createBrowserRouter } from 'react-router';
 import { HelmetProvider, type HelmetServerState } from 'react-helmet-async';
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import { Analytics } from '@vercel/analytics/react';
+import { isOptedOut } from './lib/analytics';
 import { ThemeProvider } from './components/theme-provider';
 import { ActiveSectionProvider } from './components/active-section-context';
 import { endHydration } from './hydration';
@@ -46,8 +47,9 @@ export function AppTree({
         </ActiveSectionProvider>
       </ThemeProvider>
       <SpeedInsights />
-      {/* Vercel Web Analytics: cookieless visits and page views (Analytics tab in Vercel) */}
-      <Analytics />
+      {/* Vercel Web Analytics: cookieless visits and page views (Analytics tab in Vercel).
+          Nothing is sent from a browser opted out with ?notrack (lib/analytics.ts) */}
+      <Analytics beforeSend={(e) => (isOptedOut() ? null : e)} />
     </HelmetProvider>
   );
 }

@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { Check, Copy, Mail, Phone } from 'lucide-react';
 import { CaseLink } from '../components/case-transition';
 import { IMG } from '../lib/cld';
+import { track } from '../lib/analytics';
 import { AreuliBlock, Caption, CtaLink, FadeImg, Lightbox, PageIntro, Reveal, T, pillCls, darkPillCls, type LightboxItem } from './ui';
 import { useMotionPause } from './shell';
 import { adsBrands, motionReels, screenAurumMainHQ, schenkerSendung, unispaceLogin } from './data';
@@ -307,6 +308,7 @@ export function ContactContent() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || String((data as { success?: unknown }).success) === 'false') throw new Error('send failed');
+      track('generate_lead', { project_type: form.type || 'not set', budget: form.budget || 'not set' });
       done();
     } catch {
       setState('error');
@@ -314,7 +316,7 @@ export function ContactContent() {
   };
 
   const copy = (v: string, label: string) => {
-    navigator.clipboard?.writeText(v).then(() => { setCopied(label); setTimeout(() => setCopied(null), 1600); }).catch(() => {});
+    navigator.clipboard?.writeText(v).then(() => { setCopied(label); setTimeout(() => setCopied(null), 1600); track('contact_copy', { method: label.toLowerCase() }); }).catch(() => {});
   };
 
   const select = (field: 'type' | 'budget' | 'timeline', label: string) => (

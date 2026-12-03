@@ -76,8 +76,10 @@ function showNote(text: string) {
 export function startAnalytics() {
   applyOptOutParam();
   if (isOptedOut()) return;
+  // Only the live site counts: Vercel previews and localhost would mix test
+  // visits into the real numbers (they share the same page paths)
   const host = window.location.hostname;
-  if (host === 'localhost' || host === '127.0.0.1' || host.endsWith('.local')) return;
+  if (host !== 'samole.ge' && host !== 'www.samole.ge') return;
 
   const w = window as unknown as { dataLayer: unknown[]; gtag: Gtag };
   w.dataLayer = w.dataLayer || [];

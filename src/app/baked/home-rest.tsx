@@ -219,8 +219,8 @@ export function HomeRest() {
           </p>
           <p className="mt-5 text-[16px] sm:text-[17px] leading-[1.5] text-[#222] max-w-[520px]">
             {tx(
-              'Work across fintech, logistics, edtech, retail, healthcare and hospitality. Top-Rated Plus on Upwork.',
-              'ვმუშაობ ფინტექში, ლოჯისტიკაში, განათლებაში, რითეილში, ჯანდაცვასა და სტუმარმასპინძლობაში. Upwork-ზე Top-Rated Plus სტატუსით.',
+              'Product and brand design for companies where trust decides: fintech, healthcare, investment. The app and the campaign as one brand, in Georgian and Latin. Top-Rated Plus on Upwork.',
+              'პროდუქტისა და ბრენდის დიზაინი კომპანიებისთვის, სადაც ნდობა წყვეტს: ფინტექი, ჯანდაცვა, ინვესტიციები. აპი და კამპანია ერთ ბრენდად, ქართულადაც და ლათინურადაც. Upwork-ზე Top-Rated Plus სტატუსით.',
             )}
           </p>
           <div className="mt-9"><CtaLink /></div>

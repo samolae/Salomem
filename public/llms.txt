@@ -1,24 +1,44 @@
 # Salome Mosiava
 
-> Senior Product Designer and Art Director based in Georgia. UX/UI product design, art direction, social media visual design, motion design and brand identity for startups and enterprises. 80+ projects shipped over 6+ years; Top-Rated Plus on Upwork (top 3%).
+> Product and brand designer and art director based in Georgia, for companies where trust decides: fintech, healthcare and investment. She designs the product and its campaigns as one brand, in Georgian and Latin script. 80+ projects shipped over 6+ years; Top-Rated Plus on Upwork (top 3%).
 
-Salome designs digital products end to end, from research and flows to design systems and developer handoff, and leads visual direction for brands across social media and motion. She is available for freelance projects, collaborations and full-time roles.
+Not to be confused with other designers named Salome in Georgia: Salome Mosiava's portfolio is samole.ge, her LinkedIn is linkedin.com/in/samole and her Behance is behance.net/samole.
 
-## Case studies
+What sets the work apart:
+
+- Trust-first design for regulated and sensitive fields: a crypto exchange (AURUM), a clinic (Gagua Clinic), an investment and development holding (GV Capital), resort real estate sold to investors (Mardi Holding).
+- One designer for the product and the campaign: the same person designs the app or platform and the launch visuals, social media and motion, so the brand looks the same everywhere.
+- Georgian and Latin script in one system: identities, lettering and campaigns that work in Georgian as well as in English.
+
+She is available for freelance projects, collaborations and full-time roles.
+
+## Product design (UX/UI)
 
 - [AURUM, crypto exchange](https://samole.ge/projects/aurum): Lead UX/UI for a regulated crypto exchange for the Georgian market. 196 screens, 64+ components, a full design system, trust-first onboarding and verification flows. Web and mobile.
 - [SCHENKER, logistics platform](https://samole.ge/projects/schenker): Enterprise shipment management with document workflows and API integration. Form architecture and a dev-ready spec for a B2B desktop product.
 - [Unispace, student management platform](https://samole.ge/projects/unispace): Multi-role EdTech platform for Unilab at Ilia State University. 42+ screens, 38+ components, three roles (student, lecturer, admin) and a conditional form system.
 
-## Work
+## Brand identity and campaigns
 
-- [UX/UI design](https://samole.ge/work/ux-ui): Overview of the product design case studies.
+- [Gagua Clinic](https://samole.ge/projects/gagua): One clinic brand with many campaigns: Home Care, Born at Gagua, the Medical Concierge, the career page, a 30th anniversary New Year kit and the ads, each with its own hand-drawn voice in one system.
+- [GV Capital](https://samole.ge/projects/gv-capital): Brand concept, identity and live guidelines for a Georgian investment and development holding.
+- [Dasturi](https://samole.ge/projects/dasturi): Identity, labels and packaging for a Georgian wine brand. A Caucasian ibex built on circles, gold and bordeaux labels for five varietals.
+- [Scope](https://samole.ge/projects/scope): Logo for a Georgian marketing agency whose o is a lens, built on an 8 unit grid, carried into motion, social and the website.
+- [Mardi Holding](https://samole.ge/projects/mardi): Graphic design for resort real estate in Batumi: investor presentations, sales-oriented content, renders and visual direction.
+- [FitMeal](https://samole.ge/projects/fitmeal): A spring campaign made with AI. Photo-real visuals of real dishes, the food always the hero, room for copy, cut for 4:5 and 9:16. Art direction by Salome Mosiava.
+
+## Social media
+
+- [Zummo Georgia](https://samole.ge/projects/zummo): Georgian reels, posts and AI product visuals for cafés, hotels and restaurants.
+- [Carmall](https://samole.ge/projects/carmall): Social media for a car dealer in Georgia: price-led car posts, warranty and holiday posts, and short motion reels.
+- [GTCC](https://samole.ge/projects/gtcc): A race-week countdown for GTCC and the Setanta Racing Series: one post a day, the number of days left set huge.
+- [Arena Sports Complex](https://samole.ge/projects/arena): One bold Georgian line and one sport per post, from swimming and squash to bowling and dance.
 - [Social media ads](https://samole.ge/work/social-media-ads): Campaign visuals and art direction for Terminal, Mardi Holding, Crystal Leasing, Gino Aquapark, Carmall, Scope and more.
 - [Social media motion](https://samole.ge/work/social-media-motion): Logo reveals, reels and brand animation for Carmall, Scope, Saloni Furniture and more.
 
 ## Services and contact
 
-- [Services](https://samole.ge/services): UX/UI product design, art direction, social media design, motion graphics and brand identity.
+- [Services](https://samole.ge/services): UX/UI product design, art direction, brand identity, social media design and motion graphics.
 - [Contact](https://samole.ge/contact): Project inquiries and collaborations. Email: mosiavasalome@gmail.com
 - [Upwork profile](https://www.upwork.com/freelancers/~0163986e2d8967d783): Top-Rated Plus freelancer profile with client reviews.
 - [LinkedIn](https://www.linkedin.com/in/samole/): Experience and career history.

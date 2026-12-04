@@ -15,7 +15,7 @@ const SITE_NAME = 'Salome Mosiava';
 const BASE_URL = 'https://samole.ge';
 const DEFAULT_IMAGE = 'https://res.cloudinary.com/dgfn598qb/image/upload/f_auto,q_auto/v1778246294/hero_boli7m.jpg';
 const DEFAULT_DESCRIPTION =
-  'Salome Mosiava, product and brand designer in Georgia for fintech, healthcare and investment brands. The product and the campaign as one brand, in Georgian and Latin.';
+  'Salome Mosiava, product and brand designer in Georgia. Design that makes Georgian businesses look as good as they are.';
 
 export function SEO({
   title,
@@ -41,7 +41,7 @@ export function SEO({
       jobTitle: 'Art Director & Senior Product Designer',
       url: BASE_URL,
       description:
-        'Product and brand designer and art director based in Georgia, for companies where trust decides: fintech, healthcare and investment. Designs the product and its campaigns as one brand, in Georgian and Latin script. Work includes the AURUM crypto exchange, Gagua Clinic, GV Capital and Dasturi.',
+        'Product and brand designer and art director based in Georgia. Design that makes Georgian businesses look as good as they are: product design, brand identity and campaigns, in Georgian and English. Work includes the AURUM crypto exchange, Gagua Clinic, GV Capital and Dasturi.',
       sameAs: [
         'https://www.instagram.com/areuli.design/',
         'https://www.behance.net/samole',
@@ -58,7 +58,7 @@ export function SEO({
         'Art Direction',
         'Campaign Design',
         'Georgian Typography',
-        'Bilingual Georgian and Latin Brand Systems',
+        'Bilingual Georgian and English Brand Systems',
         'Design Systems',
         'Motion Design',
       ],
@@ -111,7 +111,7 @@ export function HomeSEO() {
   return (
     <SEO
       rawTitle="Salome Mosiava | Art Director & Senior Product Designer"
-      description="Salome Mosiava, product and brand designer in Georgia for fintech, healthcare and investment brands. The product and the campaign as one brand, in Georgian and Latin."
+      description="Salome Mosiava, product and brand designer in Georgia. Design that makes Georgian businesses look as good as they are."
       keywords="Salome Mosiava, art director, senior product designer, UX/UI design, social media design, motion design, Georgia, portfolio, Upwork"
     />
   );

@@ -15,7 +15,7 @@ const SITE_NAME = 'Salome Mosiava';
 const BASE_URL = 'https://samole.ge';
 const DEFAULT_IMAGE = 'https://res.cloudinary.com/dgfn598qb/image/upload/f_auto,q_auto/v1778246294/hero_boli7m.jpg';
 const DEFAULT_DESCRIPTION =
-  'Salome Mosiava, product and brand designer in Georgia. Design that makes Georgian businesses look as good as they are: AURUM, Gagua Clinic, GV Capital.';
+  'Product and brand designer in Georgia. Design that makes Georgian businesses look as good as they are. Gagua Clinic, Scope agency, TBC Tech School lecturer.';
 
 export function SEO({
   title,
@@ -41,7 +41,7 @@ export function SEO({
       jobTitle: 'Art Director & Senior Product Designer',
       url: BASE_URL,
       description:
-        'Product and brand designer and art director based in Georgia. Design that makes Georgian businesses look as good as they are: product design, brand identity and campaigns, in Georgian and English. Work includes the AURUM crypto exchange, Gagua Clinic, GV Capital and Dasturi.',
+        'Product and brand designer and art director based in Georgia. Design that makes Georgian businesses look as good as they are: product design, brand identity and campaigns, in Georgian and English. Work includes Gagua Clinic, the AURUM crypto exchange, GV Capital and Dasturi. Previously art director at Scope, a Georgian marketing agency; teaches product design at TBC Tech School.',
       sameAs: [
         'https://www.instagram.com/areuli.design/',
         'https://www.behance.net/samole',
@@ -111,7 +111,7 @@ export function HomeSEO() {
   return (
     <SEO
       rawTitle="Salome Mosiava | Art Director & Senior Product Designer"
-      description="Salome Mosiava, product and brand designer in Georgia. Design that makes Georgian businesses look as good as they are: AURUM, Gagua Clinic, GV Capital."
+      description="Product and brand designer in Georgia. Design that makes Georgian businesses look as good as they are. Gagua Clinic, Scope agency, TBC Tech School lecturer."
       keywords="Salome Mosiava, art director, senior product designer, UX/UI design, social media design, motion design, Georgia, portfolio, Upwork"
     />
   );

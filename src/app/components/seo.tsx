@@ -15,7 +15,7 @@ const SITE_NAME = 'Salome Mosiava';
 const BASE_URL = 'https://samole.ge';
 const DEFAULT_IMAGE = 'https://res.cloudinary.com/dgfn598qb/image/upload/f_auto,q_auto/v1778246294/hero_boli7m.jpg';
 const DEFAULT_DESCRIPTION =
-  'Salome Mosiava, product and brand designer in Georgia. Design that makes Georgian businesses look as good as they are.';
+  'Salome Mosiava, product and brand designer in Georgia. Design that makes Georgian businesses look as good as they are: AURUM, Gagua Clinic, GV Capital.';
 
 export function SEO({
   title,
@@ -111,7 +111,7 @@ export function HomeSEO() {
   return (
     <SEO
       rawTitle="Salome Mosiava | Art Director & Senior Product Designer"
-      description="Salome Mosiava, product and brand designer in Georgia. Design that makes Georgian businesses look as good as they are."
+      description="Salome Mosiava, product and brand designer in Georgia. Design that makes Georgian businesses look as good as they are: AURUM, Gagua Clinic, GV Capital."
       keywords="Salome Mosiava, art director, senior product designer, UX/UI design, social media design, motion design, Georgia, portfolio, Upwork"
     />
   );

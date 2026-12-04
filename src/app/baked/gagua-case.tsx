@@ -7,6 +7,7 @@ import { CtaLink, Reveal, T } from './ui';
 import { useI18n } from './i18n';
 import { MoreCases } from './case-studies';
 import { GaguaLettering } from './gagua-cover';
+import { FactValue } from '../lib/client-links';
 
 /*
  * Gagua Clinic: a maternity and family clinic in Tbilisi, told as one brand
@@ -374,7 +375,7 @@ export function GaguaCase() {
         {/* facts */}
         <section className="px-5 sm:px-8 pt-20 sm:pt-28">
           <dl className="grid grid-cols-2 md:grid-cols-4 gap-6 max-w-[1100px] text-[14px]">
-            {facts.map(([k, v]) => <div key={k}><dt className="text-[#767676] mb-1">{k}</dt><dd>{v}</dd></div>)}
+            {facts.map(([k, v]) => <div key={k}><dt className="text-[#767676] mb-1">{k}</dt><dd><FactValue label={k} value={v} /></dd></div>)}
           </dl>
         </section>
 

@@ -15,6 +15,7 @@ import { MotionStyles, useSeen } from './dasturi-motion';
 import { LOGO_VB, LETTERS, LENS } from './scope-vectors';
 import { TAG, TAG_VB, SWOOSH } from './scope-tag';
 import { INK, LIME, ScopeLogo } from './scope-logo';
+import { FactValue } from '../lib/client-links';
 
 /*
  * Scope: a marketing agency whose o is a lens. The page is mostly the
@@ -410,7 +411,7 @@ export function ScopeCase() {
             </div>
             <div className="p-4 sm:p-6 lg:p-8">
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-3 border-t border-white/20 pt-4 text-[12.5px]">
-                {facts.map(([k, v]) => (<div key={k}><div className="text-white/55">{k}</div><div className="mt-0.5 text-white/90">{v}</div></div>))}
+                {facts.map(([k, v]) => (<div key={k}><div className="text-white/55">{k}</div><div className="mt-0.5 text-white/90"><FactValue label={k} value={v} /></div></div>))}
               </div>
             </div>
           </div>

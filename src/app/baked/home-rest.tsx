@@ -18,6 +18,7 @@ import { useI18n } from './i18n';
 import {
   adsBrands, adsCarmall1, adsGino4, adsTerminal1,
 } from './data';
+import { ClientName } from '../lib/client-links';
 
 const AVATAR = '/avatar.jpg';
 
@@ -176,7 +177,7 @@ export function HomeRest() {
           <li key={e.company + e.start} className="flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-1.5 py-2.5 text-[14px]">
             <img {...IMG.logo(e.logo)} alt="" width="24" height="24" className="h-6 w-6 rounded object-cover flex-shrink-0" />
             <span className="min-w-0 flex-1 basis-[calc(100%-36px)] sm:basis-auto">
-              <span className="text-[#111]">{e.company}</span>
+              <span className="text-[#111]"><ClientName name={e.company} /></span>
               <span className="text-[#6e6e6e]"> · {ka ? e.roleKa : e.role}</span>
             </span>
             {/* the kind of role, so overlapping dates read as parallel work, not a mistake */}

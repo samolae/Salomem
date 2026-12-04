@@ -13,6 +13,7 @@ import { AurumSEO } from './seo';
 import { RevealLines, Rise, TiltIn, ClipReveal, CountUp, DrawRule, Marquee, ReadProgress } from './case-motion';
 import aurumSvgPaths from '../../imports/svg-wj69ey5ojj';
 import { IMG } from '../lib/cld';
+import { FactValue } from '../lib/client-links';
 
 /* ─── Screens (Cloudinary) ───────────────────────────────────────── */
 const screenExchange = 'https://res.cloudinary.com/dgfn598qb/image/upload/f_auto,q_auto/v1774041357/470258954933ae7f3b3615ad0fe2098ae46160f5_2_wvsmro.webp';
@@ -302,7 +303,7 @@ function AurumHero() {
             {META.map((m) => (
               <div key={m.label}>
                 <dt className={`mb-2 ${T.label}`}>{m.label}</dt>
-                <dd className="text-[14px] leading-[1.45] text-white">{m.value}</dd>
+                <dd className="text-[14px] leading-[1.45] text-white"><FactValue label={m.label} value={m.value} /></dd>
               </div>
             ))}
           </dl>

@@ -7,6 +7,7 @@ import { BakedShell } from './shell';
 import { CtaLink, Reveal, T } from './ui';
 import { useI18n } from './i18n';
 import { MoreCases } from './case-studies';
+import { FactValue } from '../lib/client-links';
 
 /*
  * A social media case, told the way agencies tell them: title and tags, one
@@ -227,7 +228,7 @@ export function SocialCase({ d }: { d: SocialCaseData }) {
         <section className="px-5 sm:px-8 pt-20 sm:pt-28">
           <dl className="grid grid-cols-2 md:grid-cols-4 gap-6 max-w-[1100px] text-[14px]">
             {d.facts.map(([k, v]) => (
-              <div key={k.en}><dt className="text-[#767676] mb-1">{tx(k.en, k.ka)}</dt><dd>{tx(v.en, v.ka)}</dd></div>
+              <div key={k.en}><dt className="text-[#767676] mb-1">{tx(k.en, k.ka)}</dt><dd><FactValue label={k.en} value={tx(v.en, v.ka)} /></dd></div>
             ))}
           </dl>
         </section>

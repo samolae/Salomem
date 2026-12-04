@@ -16,6 +16,7 @@ import { IMG, responsive } from '../lib/cld';
 import {
   RevealLines, Rise, TiltIn, ClipReveal, CountUp, DrawRule, Marquee, ReadProgress,
 } from './case-motion';
+import { FactValue } from '../lib/client-links';
 
 /* ─── Real Unispace product screenshots (Cloudinary) ──────────── */
 const imgLogin        = 'https://res.cloudinary.com/dgfn598qb/image/upload/f_auto,q_auto/v1779875718/%E1%83%9E%E1%83%98%E1%83%A0%E1%83%95%E1%83%94%E1%83%9A%E1%83%98_%E1%83%92%E1%83%95%E1%83%94%E1%83%A0%E1%83%93%E1%83%98_%E1%83%9B%E1%83%9D%E1%83%9B%E1%83%AE%E1%83%9B%E1%83%90%E1%83%A0%E1%83%94%E1%83%91%E1%83%9A%E1%83%98%E1%83%A1_%E1%83%A8%E1%83%94%E1%83%A1%E1%83%95%E1%83%9A%E1%83%98%E1%83%A1%E1%83%90%E1%83%A1_uaosn1.png';
@@ -531,7 +532,7 @@ export function UnispaceCaseStudy() {
                 ].map((item) => (
                   <div key={item.label}>
                     <dt className={`text-[12px] mb-1 ${t.muted}`}>{item.label}</dt>
-                    <dd className={`text-[13px] ${t.strong}`}>{item.value}</dd>
+                    <dd className={`text-[13px] ${t.strong}`}><FactValue label={item.label} value={item.value} /></dd>
                   </div>
                 ))}
               </motion.dl>
@@ -689,7 +690,7 @@ export function UnispaceCaseStudy() {
                   ].map((item) => (
                     <div key={item.label}>
                       <dt className={`text-[12px] mb-1 ${t.muted}`}>{item.label}</dt>
-                      <dd className={`text-[14px] leading-snug ${t.strong}`}>{item.value}</dd>
+                      <dd className={`text-[14px] leading-snug ${t.strong}`}><FactValue label={item.label} value={item.value} /></dd>
                     </div>
                   ))}
                 </dl>

@@ -40,6 +40,7 @@ export const clients: { name: string; logo: string }[] = [
 
 export const experiences = [
   { company: 'RunwayTeam', type: 'Contract', role: 'Visual Designer', roleKa: 'ვიზუალ დიზაინერი', start: 'Jan 2026', end: 'Now', startKa: 'იან 2026', endKa: 'დღემდე', logo: logoRunwayTeam },
+  { company: 'TBC Tech School', type: 'Contract', role: 'AI-Powered Product & Brand Design Lecturer', roleKa: 'პროდუქტისა და ბრენდის დიზაინის ლექტორი, AI-ით', start: 'Sep 2024', end: 'Now', startKa: 'სექ 2024', endKa: 'დღემდე', logo: '' },
   { company: 'UniLab', type: 'Part-time', role: 'Head of UI/UX & Graphic Design', roleKa: 'UI/UX და გრაფიკული დიზაინის ხელმძღვანელი', start: 'Aug 2024', end: 'Jul 2026', startKa: 'აგვ 2024', endKa: 'ივლ 2026', logo: logoUnilab },
   { company: 'Scope', type: 'Full-time', role: 'Art Director', roleKa: 'არტ დირექტორი', start: 'May 2024', end: 'Dec 2025', startKa: 'მაი 2024', endKa: 'დეკ 2025', logo: logoScope },
   { company: 'Upwork', type: 'Freelance', role: 'Graphic Designer', roleKa: 'გრაფიკული დიზაინერი', start: '2021', end: '2024', startKa: '2021', endKa: '2024', logo: logoUpwork },

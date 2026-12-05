@@ -175,7 +175,14 @@ export function HomeRest() {
       <ul className="divide-y divide-[#e4e4e4]">
         {experiences.map((e) => (
           <li key={e.company + e.start} className="flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-1.5 py-2.5 text-[14px]">
-            <img {...IMG.logo(e.logo)} alt="" width="24" height="24" className="h-6 w-6 rounded object-cover flex-shrink-0" />
+            {e.logo ? (
+              <img {...IMG.logo(e.logo)} alt="" width="24" height="24" className="h-6 w-6 rounded object-cover flex-shrink-0" />
+            ) : (
+              // no logo file yet: a quiet monogram in the same 24px slot
+              <span aria-hidden="true" className="h-6 w-6 rounded bg-[#e6e6e6] text-[#555] text-[7.5px] font-semibold tracking-[0.02em] flex items-center justify-center flex-shrink-0">
+                {e.company.split(' ')[0].slice(0, 3).toUpperCase()}
+              </span>
+            )}
             <span className="min-w-0 flex-1 basis-[calc(100%-36px)] sm:basis-auto">
               <span className="text-[#111]"><ClientName name={e.company} /></span>
               <span className="text-[#6e6e6e]"> · {ka ? e.roleKa : e.role}</span>

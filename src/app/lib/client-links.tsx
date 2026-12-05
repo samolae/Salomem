@@ -16,6 +16,7 @@ const SITES: Record<string, string> = {
   AURUM: 'https://aurum.ge',
   UniLab: 'https://unilab.iliauni.edu.ge',
   'Unilab / Ilia State Uni.': 'https://unilab.iliauni.edu.ge',
+  'TBC Tech School': 'https://tbcbank.ge/en/tbc-education/tech-school',
 };
 
 export function clientSite(name: string): string | undefined {

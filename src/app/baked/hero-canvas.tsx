@@ -7,6 +7,7 @@ import { CtaLink, Lightbox, type LightboxItem } from './ui';
 import { brandName, useI18n } from './i18n';
 import { SHAPE, STILL, heroKey } from './hero-shapes';
 import { enhance } from '../media';
+import { SnowLayer } from './snow';
 import { createDrumGL, glBudget, STRIDE, type Draw, type DrumGL, type GlIn, type GlOut } from './drum-gl';
 
 /*
@@ -1197,6 +1198,9 @@ export function HeroCanvas() {
           </div>
 
         </div>
+
+        {/* winter: powder snow over the drum, plowed by the pointer (see snow.tsx) */}
+        <SnowLayer ready={heroStarted} />
 
         {/* the brand under the pointer */}
         <div ref={chipRef} aria-hidden className="pointer-events-none fixed left-0 top-0 z-20 rounded-full bg-[#111] px-3 py-1 text-[12px] text-white opacity-0 transition-opacity duration-150 whitespace-nowrap" />

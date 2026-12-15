@@ -16,7 +16,8 @@ import { useMotionPause } from './shell';
  *
  * The lying snow is a height field on a coarse grid (one cell per CELL css
  * px), shaded with light from the top left and scaled up smooth, with a fixed
- * grain and glints over it so it reads as snow and not as a blur. The falling
+ * grain and glints over it so it reads as snow and not as a blur. Only the
+ * part of it that changed is shaded and drawn again, so wiping stays smooth. The falling
  * flakes are a second canvas of soft sprites in three depths. Neither canvas
  * takes pointer events: the drum, its tiles and buttons work as before.
  * A third canvas holds the frost on the glass around the edges.
@@ -34,6 +35,7 @@ const RIM = 1.5; // the moved snow piles up out to this many radii
 const ALPHA = 0.97; // how much of the drum the full layer hides
 const SNOWFALL = 1 / 220; // depth the falling snow lays down per second (the full layer is about 1, half of it hides the drum)
 const SINK_S = 90; // time constant of piles sinking back
+const BAND = 24; // rows of cells the falling snow is laid on in one frame
 
 // snow thrown off a moving button
 const STILL = 0.06; // css px a frame: less than this is not movement
@@ -282,10 +284,12 @@ export function SnowLayer({ ready }: { ready: () => Promise<unknown> }) {
       // the cells changed in this frame, and all the cells changed since the snow last lay whole
       let dx0 = Infinity, dy0 = Infinity, dx1 = -Infinity, dy1 = -Infinity;
       let sx0 = Infinity, sy0 = Infinity, sx1 = -Infinity, sy1 = -Infinity;
+      let unsettled = false; // some of them are still not as the snow first lay
+      let sweepY = Infinity, sweepDt = 0; // the settling pass in progress: its next row, and the time it stands for
       const touch = (x0: number, y0: number, x1: number, y1: number) => {
         dx0 = Math.min(dx0, x0); dy0 = Math.min(dy0, y0); dx1 = Math.max(dx1, x1); dy1 = Math.max(dy1, y1);
         sx0 = Math.min(sx0, x0); sy0 = Math.min(sy0, y0); sx1 = Math.max(sx1, x1); sy1 = Math.max(sy1, y1);
-        tracks = true;
+        tracks = unsettled = true;
       };
 
       const newFlake = (top: boolean): Flake => {
@@ -404,8 +408,9 @@ export function SnowLayer({ ready }: { ready: () => Promise<unknown> }) {
         E = new Float32Array(gw * gh);
         for (let i = 0; i < E.length; i++) E[i] = vnoise((i % gw) * 0.4, Math.floor(i / gw) * 0.4, seed + 9) * 0.7 + hash(i, 3, seed) * 0.3;
         bits = [];
-        tracks = false;
+        tracks = unsettled = false;
         sx0 = sy0 = Infinity; sx1 = sy1 = -Infinity;
+        sweepY = Infinity;
         grid = document.createElement('canvas');
         grid.width = gw; grid.height = gh;
         gctx = grid.getContext('2d')!;
@@ -449,19 +454,42 @@ export function SnowLayer({ ready }: { ready: () => Promise<unknown> }) {
         gctx.putImageData(img, 0, 0, x0, y0, x1 - x0 + 1, y1 - y0 + 1);
       };
 
-      const draw = () => {
+      /**
+       * Put the cells x0..x1, y0..y1 of the layer on the screen (all of it by
+       * default): the grid scaled up smooth, the grain over the snow only.
+       * Cell 1 starts at the canvas's edge.
+       */
+      const draw = (x0 = 0, y0 = 0, x1 = gw - 1, y1 = gh - 1) => {
+        x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(gw - 1, x1); y1 = Math.min(gh - 1, y1);
+        if (x0 > x1 || y0 > y1) return;
+        const k = CELL * dpr;
+        // the device pixels those cells cover
+        const X = Math.max(0, Math.floor((x0 - 1) * k)), Y = Math.max(0, Math.floor((y0 - 1) * k));
+        const W = Math.min(canvas.width, Math.ceil(x1 * k)) - X, Hh = Math.min(canvas.height, Math.ceil(y1 * k)) - Y;
+        if (W <= 0 || Hh <= 0) return;
+        // two cells more of the grid than is shown, so the smoothing at the edge of the patch has its neighbours
+        const sx = Math.max(0, x0 - 2), sy = Math.max(0, y0 - 2);
+        const sw = Math.min(gw - 1, x1 + 2) - sx + 1, sh = Math.min(gh - 1, y1 + 2) - sy + 1;
+        ctx.save();
         ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.beginPath(); ctx.rect(X, Y, W, Hh); ctx.clip();
         ctx.globalCompositeOperation = 'source-over';
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.clearRect(X, Y, W, Hh);
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(grid, 1, 1, gw - 2, gh - 2, 0, 0, (gw - 2) * CELL * dpr, (gh - 2) * CELL * dpr);
+        ctx.drawImage(grid, sx, sy, sw, sh, (sx - 1) * k, (sy - 1) * k, sw * k, sh * k);
         if (grain) {
           ctx.globalCompositeOperation = 'source-atop';
           ctx.fillStyle = grain;
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-          ctx.globalCompositeOperation = 'source-over';
+          ctx.fillRect(X, Y, W, Hh);
         }
+        ctx.restore();
+      };
+
+      /** cells x0..x1, y0..y1 changed: shade them and what their slope touches, and draw that part again */
+      const paint = (x0: number, y0: number, x1: number, y1: number) => {
+        shade(x0 - 2, y0 - 2, x1 + 2, y1 + 2);
+        draw(x0 - 4, y0 - 4, x1 + 4, y1 + 4);
       };
 
       /** one stamp of the plow at (px, py) css, moving along (mx, my) */
@@ -494,31 +522,29 @@ export function SnowLayer({ ready }: { ready: () => Promise<unknown> }) {
       };
 
       /**
-       * The falling snow lies down again: bare places fill at the rate it
-       * falls, piles sink back, both toward the snow as it first lay. Nothing
-       * settles round the buttons while one of them is out of place.
+       * The falling snow lies down again on rows ya..yb: bare places fill at
+       * the rate it falls, piles sink back, both toward the snow as it first
+       * lay. Nothing settles round the buttons while one of them is out of
+       * place. A band of rows a frame, so no frame has the whole layer to redraw.
        */
-      const settle = (dt: number) => {
+      const settle = (ya: number, yb: number, dt: number) => {
         const add = SNOWFALL * dt, sink = 1 - Math.exp(-dt / SINK_S);
         const held = pills.some((pl) => pl.away);
-        let left = false, x0 = gw, y0 = gh, x1 = -1, y1 = -1;
-        const ax = Math.max(0, sx0), bx = Math.min(gw - 1, sx1), ay = Math.max(0, sy0), by = Math.min(gh - 1, sy1);
-        for (let y = ay; y <= by; y++) for (let x = ax; x <= bx; x++) {
+        const ax = Math.max(0, sx0), bx = Math.min(gw - 1, sx1);
+        let x0 = gw, y0 = gh, x1 = -1, y1 = -1;
+        for (let y = ya; y <= yb; y++) for (let x = ax; x <= bx; x++) {
           const i = y * gw + x, diff = T[i] - H[i];
           if (diff > 0.002) {
-            left = true;
+            unsettled = true;
             if (held && Z[i]) continue;
             H[i] = Math.min(T[i], H[i] + add);
           } else if (diff < -0.002) {
-            left = true;
+            unsettled = true;
             H[i] += diff * sink;
           } else continue;
           x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
         }
-        if (!left) { tracks = false; sx0 = sy0 = Infinity; sx1 = sy1 = -Infinity; }
-        if (x1 < x0) return false;
-        shade(x0 - 2, y0 - 2, x1 + 2, y1 + 2);
-        return true;
+        if (x1 >= x0) paint(x0, y0, x1, y1);
       };
 
       /**
@@ -658,16 +684,24 @@ export function SnowLayer({ ready }: { ready: () => Promise<unknown> }) {
         if (pills.length && now < watchUntil) watch(now, dt);
         if (bits.length) fly(dt);
 
-        let redraw = false;
-        if (dx0 <= dx1) { shade(dx0 - 2, dy0 - 2, dx1 + 2, dy1 + 2); redraw = true; }
+        if (dx0 <= dx1) paint(dx0, dy0, dx1, dy1);
 
-        // the falling snow covers what was moved, looked at a few times a second; nothing falls, nothing covers
+        // the falling snow covers what was moved: a pass a few times a second, a band of rows a frame;
+        // nothing falls, nothing covers
         const snowing = falling();
-        if (snowing && tracks && now >= settleAt) {
-          if (settle(settleAt ? Math.min(1, (now - settleAt) / 1000 + 0.4) : 0.4)) redraw = true;
-          settleAt = now + 400;
+        if (snowing && tracks) {
+          if (sweepY > sy1 && now >= settleAt) {
+            sweepDt = settleAt ? Math.min(1, (now - settleAt) / 1000 + 0.4) : 0.4;
+            settleAt = now + 400;
+            sweepY = Math.max(0, sy0);
+            unsettled = false;
+          }
+          if (sweepY <= sy1) {
+            settle(sweepY, Math.min(gh - 1, sy1, sweepY + BAND - 1), sweepDt);
+            sweepY += BAND;
+            if (sweepY > sy1 && !unsettled) { tracks = false; sx0 = sy0 = Infinity; sx1 = sy1 = -Infinity; }
+          }
         }
-        if (redraw) draw();
 
         // everything in the air
         if (snowing || bits.length || airDrawn) {

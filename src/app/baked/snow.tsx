@@ -3,8 +3,8 @@ import { useMotionPause } from './shell';
 
 /*
  * Winter: a deep layer of snow over the home drum, with snow still falling.
- * The pointer (or a finger) plows through it: the path clears down to the
- * work underneath and the snow it moves piles up along the edges.
+ * The pointer plows through it: the path clears down to the work underneath
+ * and the snow it moves piles up along the edges.
  *
  * The call buttons lie under the snow. Snow cannot ride on a button that
  * moves: when one leans or rises, the layer lying on it comes loose by how
@@ -23,6 +23,11 @@ import { useMotionPause } from './shell';
  * A third canvas holds the frost on the glass around the edges.
  * "Pause motion" and reduced motion stop the falling snow, and with it the
  * covering; the plow still works. Everything stops after SNOW_UNTIL.
+ *
+ * A touch screen has nothing to plow with: a finger moving up or down scrolls
+ * the page and the browser takes the gesture away, so a layer there could only
+ * be dabbed at and would keep the work hidden. It gets the falling snow, a
+ * little lighter, and the frost, and no layer to clear.
  */
 
 /** the last moment of the season: Old New Year, 14 January, in Tbilisi */
@@ -93,18 +98,22 @@ function grainTile(dpr: number) {
   return c;
 }
 
-/** falling flakes: 0 a soft round one, 1 a clump of a few, 2 a big out-of-focus one close to the eye */
-function flakeSprite(dpr: number, kind: 0 | 1 | 2) {
+/**
+ * falling flakes: 0 a soft round one, 1 a clump of a few, 2 a big out-of-focus one close to the eye.
+ * Over lying snow a flake is white with a cool edge. With no snow under it (bare) it falls in front of
+ * the white page, where a white middle would leave only that edge, a ring: there it is cool all through.
+ */
+function flakeSprite(dpr: number, kind: 0 | 1 | 2, bare = false) {
   const n = Math.round(48 * dpr);
   const c = document.createElement('canvas');
   c.width = c.height = n;
   const g = c.getContext('2d')!;
   const blob = (x: number, y: number, r: number, soft: number) => {
     const grd = g.createRadialGradient(x, y, 0, x, y, r);
-    grd.addColorStop(0, 'rgba(255,255,255,1)');
-    grd.addColorStop(0.45 * (1 - soft) + 0.1, 'rgba(255,255,255,0.92)');
-    grd.addColorStop(0.8, 'rgba(196,208,228,0.38)'); // a cool edge, so a flake shows against white too
-    grd.addColorStop(1, 'rgba(196,208,228,0)');
+    grd.addColorStop(0, bare ? 'rgba(226,234,249,1)' : 'rgba(255,255,255,1)');
+    grd.addColorStop(0.45 * (1 - soft) + 0.1, bare ? 'rgba(218,228,246,0.94)' : 'rgba(255,255,255,0.92)');
+    grd.addColorStop(0.8, bare ? 'rgba(198,211,234,0.4)' : 'rgba(196,208,228,0.38)'); // a cool edge, so a flake shows against white too
+    grd.addColorStop(1, bare ? 'rgba(198,211,234,0)' : 'rgba(196,208,228,0)');
     g.fillStyle = grd;
     g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill();
   };
@@ -113,9 +122,9 @@ function flakeSprite(dpr: number, kind: 0 | 1 | 2) {
   else if (kind === 1) { blob(m - n * 0.08, m, n * 0.22, 0.3); blob(m + n * 0.1, m - n * 0.06, n * 0.18, 0.3); blob(m + n * 0.02, m + n * 0.11, n * 0.16, 0.3); }
   else {
     const grd = g.createRadialGradient(m, m, 0, m, m, n * 0.48);
-    grd.addColorStop(0, 'rgba(255,255,255,0.75)');
-    grd.addColorStop(0.55, 'rgba(250,252,255,0.45)');
-    grd.addColorStop(0.85, 'rgba(205,215,232,0.16)');
+    grd.addColorStop(0, bare ? 'rgba(220,230,248,0.6)' : 'rgba(255,255,255,0.75)');
+    grd.addColorStop(0.55, bare ? 'rgba(214,225,246,0.36)' : 'rgba(250,252,255,0.45)');
+    grd.addColorStop(0.85, bare ? 'rgba(205,217,238,0.13)' : 'rgba(205,215,232,0.16)');
     grd.addColorStop(1, 'rgba(205,215,232,0)');
     g.fillStyle = grd; g.fillRect(0, 0, n, n);
   }
@@ -247,6 +256,8 @@ export function SnowLayer({ ready }: { ready: () => Promise<unknown> }) {
     const canvas = ref.current, fall = fallRef.current, frost = frostRef.current;
     if (!canvas || !fall || !frost || !snowSeason()) return;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // a phone or a tablet: only the fall and the frost (see above)
+    const lite = window.matchMedia('(hover: none), (pointer: coarse)').matches;
     let alive = true;
     let cleanup = () => {};
 
@@ -264,7 +275,7 @@ export function SnowLayer({ ready }: { ready: () => Promise<unknown> }) {
       let grid: HTMLCanvasElement, gctx: CanvasRenderingContext2D, img: ImageData;
       let grain: CanvasPattern | null = null;
       const sdpr = Math.min(2, window.devicePixelRatio || 1);
-      const sprites = [flakeSprite(sdpr, 0), flakeSprite(sdpr, 1), flakeSprite(sdpr, 2)];
+      const sprites = [flakeSprite(sdpr, 0, lite), flakeSprite(sdpr, 1, lite), flakeSprite(sdpr, 2, lite)];
       const glintImg = glintSprite(sdpr);
       const shadowImg = shadowSprite(sdpr);
       let flakes: Flake[] = [];
@@ -301,7 +312,7 @@ export function SnowLayer({ ready }: { ready: () => Promise<unknown> }) {
           x: Math.random() * (cssW + 80) - 40,
           y: top ? -10 - Math.random() * 40 : Math.random() * cssH,
           s, vy: 16 + s * 8 + Math.random() * 10, sway: 6 + s * 2.2 + Math.random() * 10, ph: Math.random() * 6.28, w: 0.4 + Math.random() * 0.9,
-          land: cssH * (0.25 + Math.random() * 0.85),
+          land: lite ? Infinity : cssH * (0.25 + Math.random() * 0.85), // with no snow lying there is nothing to settle on: it falls past
         };
       };
 
@@ -363,7 +374,14 @@ export function SnowLayer({ ready }: { ready: () => Promise<unknown> }) {
         const r = canvas.getBoundingClientRect();
         cssW = Math.max(1, r.width); cssH = Math.max(1, r.height);
         dpr = Math.min(2, window.devicePixelRatio || 1);
-        canvas.width = fall.width = frost.width = Math.round(cssW * dpr); canvas.height = fall.height = frost.height = Math.round(cssH * dpr);
+        fall.width = frost.width = Math.round(cssW * dpr); fall.height = frost.height = Math.round(cssH * dpr);
+        if (lite) {
+          // a touch screen: a lighter fall than where snow lies, and nothing lying
+          flakes = Array.from({ length: Math.round(Math.min(120, Math.max(44, (cssW * cssH) / 7000))) }, () => newFlake(false));
+          drawFrost(xctx, cssW, cssH, dpr, seed);
+          return;
+        }
+        canvas.width = fall.width; canvas.height = fall.height;
         gw = Math.ceil(cssW / CELL) + 2; gh = Math.ceil(cssH / CELL) + 2;
         H = new Float32Array(gw * gh); T = new Float32Array(gw * gh);
         for (let y = 0; y < gh; y++) {
@@ -794,20 +812,23 @@ export function SnowLayer({ ready }: { ready: () => Promise<unknown> }) {
       });
 
       build();
-      canvas.style.opacity = '1';
+      if (!lite) canvas.style.opacity = '1';
       fall.style.opacity = '1';
       frost.style.opacity = '1';
       if (reduced) { canvas.style.transition = 'none'; fall.style.transition = 'none'; frost.style.transition = 'none'; }
       schedule();
-      window.addEventListener('pointermove', onMove, { passive: true });
-      window.addEventListener('pointerup', onUp, { passive: true });
-      window.addEventListener('pointercancel', onLeave, { passive: true });
-      document.documentElement.addEventListener('pointerleave', onLeave);
       document.addEventListener('visibilitychange', onVis);
       window.addEventListener('resize', onResize);
-      for (const root of roots) {
-        ro.observe(root);
-        for (const ev of STIR) root.addEventListener(ev, stir, { passive: true });
+      // the plow and the buttons under the snow: only where snow lies
+      if (!lite) {
+        window.addEventListener('pointermove', onMove, { passive: true });
+        window.addEventListener('pointerup', onUp, { passive: true });
+        window.addEventListener('pointercancel', onLeave, { passive: true });
+        document.documentElement.addEventListener('pointerleave', onLeave);
+        for (const root of roots) {
+          ro.observe(root);
+          for (const ev of STIR) root.addEventListener(ev, stir, { passive: true });
+        }
       }
       cleanup = () => {
         cancelAnimationFrame(raf);

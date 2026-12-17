@@ -137,11 +137,22 @@ function headFrom(helmet) {
 }
 
 /*
- * Link previews: each inner page shares with its own title, description and
- * address; the picture stays the template's one for every page. Only the
- * values of the template's tags change, so nothing is added or doubled.
+ * Link previews: each inner page shares with its own title, description,
+ * address and picture (a case study its own cover, the rest the home wall:
+ * src/app/components/seo.tsx). Only the values of the template's tags change,
+ * so nothing is added or doubled. Every picture is 1200x630, as the
+ * template's og:image:width and og:image:height say.
  */
-const OWN = ['og:title', 'og:description', 'og:url', 'og:type', 'twitter:title', 'twitter:description'];
+const OWN = ['og:title', 'og:description', 'og:url', 'og:type', 'og:image', 'twitter:title', 'twitter:description', 'twitter:image'];
+/** the page's preview picture has to be a file of this build: a link shared with a missing picture shows none */
+async function previewPictureOf(page, url) {
+  const src = /<meta property="og:image" content="([^"]*)"/.exec(page)?.[1];
+  const file = src && /^https:\/\/samole\.ge(\/og\/[a-z0-9-]+\.jpg)$/.exec(src)?.[1];
+  if (!file) throw new Error(`prerender: ${url} has no preview picture from /og (${src})`);
+  await fs.access(path.join(dist, file)).catch(() => { throw new Error(`prerender: ${url} shares ${file}, which is not in public/og`); });
+  if (!page.includes(`<meta name="twitter:image" content="${src}"`)) throw new Error(`prerender: ${url} has two different preview pictures`);
+  return file;
+}
 function ogFrom(helmet) {
   const meta = helmet ? helmet.meta.toString() : '';
   const out = {};
@@ -203,6 +214,7 @@ for (const url of PRERENDER_PATHS) {
   }
   // the home page keeps the template's card exactly as it was
   if (url !== '/') page = withOwnPreview(page, ogFrom(helmet), url);
+  const picture = await previewPictureOf(page, url);
   // Georgian pages (/ka…): Georgian lang, their own canonical, and both
   // language versions announced to search engines on every bilingual page
   const isKa = url === '/ka' || url.startsWith('/ka/');
@@ -222,7 +234,7 @@ for (const url of PRERENDER_PATHS) {
   const file = url === '/' ? path.join(dist, 'index.html') : path.join(dist, url, 'index.html');
   await fs.mkdir(path.dirname(file), { recursive: true });
   await fs.writeFile(file, page);
-  console.log(`prerendered ${url.padEnd(28)} ${(Buffer.byteLength(page) / 1024).toFixed(1)} kB`);
+  console.log(`prerendered ${url.padEnd(28)} ${(Buffer.byteLength(page) / 1024).toFixed(1).padStart(6)} kB  ${picture}`);
 }
 
 /*

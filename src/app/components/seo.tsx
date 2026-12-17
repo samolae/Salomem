@@ -13,7 +13,16 @@ interface SEOProps {
 
 const SITE_NAME = 'Salome Mosiava';
 const BASE_URL = 'https://samole.ge';
-const DEFAULT_IMAGE = 'https://res.cloudinary.com/dgfn598qb/image/upload/f_auto,q_auto/v1778246294/hero_boli7m.jpg';
+/*
+ * The picture a link shows when it is shared (public/og, 1200x630 each):
+ * a case study shows its own cover, every other page the home wall of work.
+ * scripts/prerender.mjs writes it into each page's static HTML and checks the file is there.
+ */
+const OG_CASES = new Set(['aurum', 'schenker', 'unispace', 'gv-capital', 'fitmeal', 'dasturi', 'scope', 'zummo', 'gagua', 'mardi', 'carmall', 'gtcc', 'arena']);
+const ogImage = (pathname: string) => {
+  const slug = /^\/(?:ka\/)?projects\/([a-z0-9-]+)\/?$/.exec(pathname)?.[1];
+  return slug && OG_CASES.has(slug) ? `/og/${slug}.jpg` : '/og/home.jpg';
+};
 const DEFAULT_DESCRIPTION =
   'Product and brand designer in Georgia. Design that makes Georgian businesses look as good as they are. Gagua Clinic, Scope agency, TBC Tech School lecturer.';
 
@@ -22,14 +31,15 @@ export function SEO({
   rawTitle,
   description = DEFAULT_DESCRIPTION,
   keywords = 'Salome Mosiava, product designer, art director, UX design, UI design, social media design, motion design, Georgia, portfolio',
-  image = DEFAULT_IMAGE,
+  image,
   type = 'website',
   jsonLd,
 }: SEOProps) {
   const { pathname } = useLocation();
   const pageTitle = rawTitle ?? (title ? `${title} | ${SITE_NAME}` : SITE_NAME);
   const fullUrl = `${BASE_URL}${pathname}`;
-  const absoluteImage = image.startsWith('http') ? image : `${BASE_URL}${image}`;
+  const picture = image ?? ogImage(pathname);
+  const absoluteImage = picture.startsWith('http') ? picture : `${BASE_URL}${picture}`;
 
   const defaultJsonLd = {
     '@context': 'https://schema.org',
@@ -143,7 +153,6 @@ export function UxUiSEO() {
       title="UX/UI Design"
       description="UX/UI design case studies by Salome Mosiava, including AURUM crypto exchange platform (196 screens) and SCHENKER enterprise logistics platform."
       keywords="UX/UI design, product design case studies, AURUM crypto exchange, SCHENKER logistics, Salome Mosiava"
-      image="https://res.cloudinary.com/dgfn598qb/image/upload/f_auto,q_auto/v1773344688/aurum_og_xkrwdx.jpg"
     />
   );
 }
@@ -154,7 +163,6 @@ export function SocialMediaAdsSEO() {
       title="Social Media Ads"
       description="Social media advertising and visual campaigns by Salome Mosiava. Clients include Terminal, Mardi Holding, Crystal Leasing, Gino Aquapark, Carmall, Scope, and more."
       keywords="social media ads, visual campaigns, art direction, Terminal, Mardi, Crystal Leasing, Carmall, Salome Mosiava"
-      image="https://res.cloudinary.com/dgfn598qb/image/upload/f_auto,q_auto/v1773344688/WhatsApp_Image_2026-03-08_at_14.44.08_xkrwdx.jpg"
     />
   );
 }
@@ -165,7 +173,6 @@ export function SocialMediaMotionSEO() {
       title="Motion Design"
       description="Motion design and animated social media content by Salome Mosiava. Logo reveals, social media reels, and brand animation for Carmall, Scope, Saloni Furniture, and more."
       keywords="motion design, animation, social media motion, logo reveals, brand animation, Salome Mosiava"
-      image="https://res.cloudinary.com/dgfn598qb/image/upload/f_auto,q_auto/v1773916800/%E1%83%AF%E1%83%98%E1%83%9C%E1%83%9D_%E1%83%90%E1%83%99%E1%83%95%E1%83%90%E1%83%9E%E1%83%90%E1%83%A0%E1%83%99%E1%83%98_r3am9r.webp"
     />
   );
 }

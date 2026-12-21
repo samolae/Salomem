@@ -9,6 +9,7 @@ import { useI18n } from './i18n';
 import { BookingProvider } from './booking';
 import { LeaningPills, SwingingBadge } from './flourish';
 import { ContactSticker } from './contact-sticker';
+import { EdgeTab } from './edge-tab';
 
 /* ── Reduced motion, for everything on the page that moves by itself ── */
 const PauseCtx = createContext<{ paused: boolean }>({ paused: false });
@@ -375,6 +376,7 @@ export function BakedShell({ children }: { children: ReactNode }) {
   const [paused, setPaused] = useState(false);
   const { lang } = useI18n();
   const footRef = useRef<HTMLElement>(null);
+  const pageRef = useRef<HTMLDivElement>(null);
   const [footH, setFootH] = useState(0);
   const [reveal, setReveal] = useState(false);
   // only slide the page off the contact section when it fits on screen
@@ -413,7 +415,7 @@ export function BakedShell({ children }: { children: ReactNode }) {
       <div lang={lang} className="baked min-h-screen bg-white text-[#111] antialiased" style={{ fontFamily: T.font, colorScheme: 'light' }}>
         <TopNav />
         {/* the page lifts off the contact section, which waits underneath */}
-        <div className="relative z-[1] bg-white rounded-b-[28px] sm:rounded-b-[44px]">
+        <div ref={pageRef} className="relative z-[1] bg-white rounded-b-[28px] sm:rounded-b-[44px]">
           <main id="main-content" tabIndex={-1} className="outline-none">
             {children}
           </main>
@@ -427,6 +429,7 @@ export function BakedShell({ children }: { children: ReactNode }) {
           <Footer footRef={footRef} />
         </div>
         <FloatingCta />
+        <EdgeTab page={pageRef} />
         <MobileDock />
         <BackToTop />
         <style dangerouslySetInnerHTML={{ __html: `

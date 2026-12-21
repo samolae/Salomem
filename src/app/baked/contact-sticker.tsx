@@ -46,6 +46,7 @@ export function ContactSticker() {
         to={to('/contact')}
         aria-label={tx('Contact me', 'მომწერე')}
         data-shown={shown || undefined}
+        data-edge={shown || undefined}
         tabIndex={shown ? 0 : -1}
         className="cs pointer-events-auto block h-[84px] w-[84px] sm:h-[112px] sm:w-[112px] rounded-full outline-none focus-visible:shadow-[0_0_0_3px_#ff4306]"
       >

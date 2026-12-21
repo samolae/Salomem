@@ -1,33 +1,32 @@
 import { useEffect, useRef } from 'react';
 import { useMotionPause } from './shell';
+import { createSnowGL, type SnowGL } from './snow-gl';
 
 /*
- * Winter: a deep layer of snow over the home drum, with snow still falling.
- * The pointer plows through it: the path clears down to the work underneath
- * and the snow it moves piles up along the edges.
+ * Winter on the home drum: snow falls, and it has gathered round the edges
+ * of the window, deepest along the bottom. The middle stays open, so the work
+ * is seen, with only a few loose grains and thin patches over it.
  *
- * The call buttons lie under the snow. Snow cannot ride on a button that
+ * The pointer plows through it: the path clears down to the glass, the snow
+ * piles up along its edges and some of it is kicked up as powder.
+ *
+ * Snow has settled on the call buttons too. It cannot ride on a button that
  * moves: when one leans or rises, the layer lying on it comes loose by how
  * far the button moved under it, leaves with the button's own velocity at
- * that spot, flies, falls and lands around it as small lumps.
+ * that spot, flies, falls and lands around it.
  *
- * The falling snow covers everything again at the rate it falls: a cleared
- * place stays clear for most of a minute and is gone in about two.
+ * The falling snow slowly lays back what was moved, never more than there
+ * was, so it does not close over the work.
  *
- * The lying snow is a height field on a coarse grid (one cell per CELL css
- * px), shaded with light from the top left and scaled up smooth, with a fixed
- * grain and glints over it so it reads as snow and not as a blur. Only the
- * part of it that changed is shaded and drawn again, so wiping stays smooth. The falling
- * flakes are a second canvas of soft sprites in three depths. Neither canvas
- * takes pointer events: the drum, its tiles and buttons work as before.
- * A third canvas holds the frost on the glass around the edges.
- * "Pause motion" and reduced motion stop the falling snow, and with it the
- * covering; the plow still works. Everything stops after SNOW_UNTIL.
+ * Here is where the snow lies: a depth for each cell of CELL css px. How it
+ * looks, grain by grain, is snow-gl.ts. Only what changed is drawn again.
+ * What is in the air is a second canvas, and a third, under the snow, holds
+ * the frost on the glass. None of them takes pointer events: the drum, its
+ * tiles and the buttons work as before. "Pause motion" and reduced motion
+ * stop the falling snow; the plow still works. It all ends after SNOW_UNTIL.
  *
- * A touch screen has nothing to plow with: a finger moving up or down scrolls
- * the page and the browser takes the gesture away, so a layer there could only
- * be dabbed at and would keep the work hidden. It gets the falling snow, a
- * little lighter, and the frost, and no layer to clear.
+ * A touch screen has nothing to plow with (a finger scrolls the page), so it
+ * gets the falling snow and the frost only. So does a browser without WebGL 2.
  */
 
 /** the last moment of the season: Old New Year, 14 January, in Tbilisi */
@@ -37,18 +36,18 @@ const CELL = 3; // css px per grid cell
 const BRUSH = 40; // plow radius, css px
 const CORE = 0.72; // the part of it that clears to the glass in one pass
 const RIM = 1.5; // the moved snow piles up out to this many radii
-const ALPHA = 0.97; // how much of the drum the full layer hides
-const SNOWFALL = 1 / 220; // depth the falling snow lays down per second (the full layer is about 1, half of it hides the drum)
+const SNOWFALL = 1 / 220; // depth the falling snow lays down per second (1 is a full layer)
 const SINK_S = 90; // time constant of piles sinking back
 const BAND = 24; // rows of cells the falling snow is laid on in one frame
+const POWDER = 0.035; // bits kicked up for each cell of snow the plow moves
 
 // snow thrown off a moving button
 const STILL = 0.06; // css px a frame: less than this is not movement
 const LOOSE = 1.6; // css px a button has to move for most of the snow on it to come loose
 const EDGE = 3; // css px the layer on a button reaches past its edge
 const FLICK = 1.5; // the snow leaves a little faster than the button moves: it is flicked, not carried
-const BIT = 4.5; // snow in one flying bit, in cells of full depth
-const KEEP = 0.24; // how much of the thrown snow stays as lumps where it lands; the rest is powder
+const BIT = 0.8; // snow in one bit thrown off a button, in cells of full depth
+const LUMP = 0.14; // what a bit of 1 css px leaves where it lands, by the square of its size
 const GRAVITY = 900; // css px/s²
 const DRAG = 2.2; // per second: powder is light and the air slows it
 const MAX_BITS = 700;
@@ -74,172 +73,99 @@ function fbm(x: number, y: number, s: number) {
   return vnoise(x, y, s) * 0.55 + vnoise(x * 2.1, y * 2.1, s + 1) * 0.3 + vnoise(x * 4.3, y * 4.3, s + 2) * 0.15;
 }
 
-/** a tile of snow crystals, in device pixels, laid over the lying snow only: each one a bright grain with a tiny cold shadow */
-function grainTile(dpr: number) {
-  const n = Math.round(200 * dpr);
-  const c = document.createElement('canvas');
-  c.width = c.height = n;
-  const g = c.getContext('2d')!;
-  const img = g.createImageData(n, n);
-  const d = img.data;
-  for (let i = 0; i < n * n; i++) { // a faint powder
-    const k = i * 4, grey = 160 + Math.random() * 40;
-    d[k] = grey - 8; d[k + 1] = grey - 2; d[k + 2] = grey + 14; d[k + 3] = Math.random() < 0.18 ? 10 + Math.random() * 16 : Math.random() * 6;
-  }
-  g.putImageData(img, 0, 0);
-  const count = Math.round((n * n) / (95 * dpr * dpr));
-  for (let j = 0; j < count; j++) {
-    const x = Math.random() * n, y = Math.random() * n, r = (0.4 + Math.random() * 0.75) * dpr;
-    g.fillStyle = 'rgba(120,140,175,0.18)';
-    g.beginPath(); g.arc(x + 0.7 * dpr, y + 0.9 * dpr, r, 0, 6.283); g.fill();
-    g.fillStyle = 'rgba(255,255,255,0.95)';
-    g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill();
-  }
-  return c;
-}
-
 /**
- * falling flakes: 0 a soft round one, 1 a clump of a few, 2 a big out-of-focus one close to the eye.
- * Over lying snow a flake is white with a cool edge. With no snow under it (bare) it falls in front of
- * the white page, where a white middle would leave only that edge, a ring: there it is cool all through.
+ * A falling flake: a loose clump of tiny ones, no two alike. The parts away from
+ * the light are drawn first and greyer, which is what makes a white flake show
+ * in front of snow and white paper. blur: how far out of focus it is.
  */
-function flakeSprite(dpr: number, kind: 0 | 1 | 2, bare = false) {
-  const n = Math.round(48 * dpr);
+function flakeSprite(dpr: number, blur: number, bare: boolean) {
+  const n = Math.round(40 * dpr);
   const c = document.createElement('canvas');
   c.width = c.height = n;
   const g = c.getContext('2d')!;
-  const blob = (x: number, y: number, r: number, soft: number) => {
+  const m = n / 2;
+  const parts = Array.from({ length: 11 + ((Math.random() * 8) | 0) }, () => {
+    const a = Math.random() * 6.283, d = Math.random() ** 0.8 * 0.3 * n;
+    return { x: m + Math.cos(a) * d, y: m + Math.sin(a) * d * (0.7 + Math.random() * 0.3), r: (0.05 + Math.random() * 0.085) * n * (1 + blur) };
+  });
+  const dot = (x: number, y: number, r: number, rgb: string, a: number) => {
     const grd = g.createRadialGradient(x, y, 0, x, y, r);
-    grd.addColorStop(0, bare ? 'rgba(226,234,249,1)' : 'rgba(255,255,255,1)');
-    grd.addColorStop(0.45 * (1 - soft) + 0.1, bare ? 'rgba(218,228,246,0.94)' : 'rgba(255,255,255,0.92)');
-    grd.addColorStop(0.8, bare ? 'rgba(198,211,234,0.4)' : 'rgba(196,208,228,0.38)'); // a cool edge, so a flake shows against white too
-    grd.addColorStop(1, bare ? 'rgba(198,211,234,0)' : 'rgba(196,208,228,0)');
-    g.fillStyle = grd;
-    g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill();
+    grd.addColorStop(0, `rgba(${rgb},${a})`);
+    grd.addColorStop(0.55 - blur * 0.25, `rgba(${rgb},${a * 0.8})`);
+    grd.addColorStop(1, `rgba(${rgb},0)`);
+    g.fillStyle = grd; g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill();
   };
-  const m = n / 2;
-  if (kind === 0) blob(m, m, n * 0.3, 0.2);
-  else if (kind === 1) { blob(m - n * 0.08, m, n * 0.22, 0.3); blob(m + n * 0.1, m - n * 0.06, n * 0.18, 0.3); blob(m + n * 0.02, m + n * 0.11, n * 0.16, 0.3); }
-  else {
-    const grd = g.createRadialGradient(m, m, 0, m, m, n * 0.48);
-    grd.addColorStop(0, bare ? 'rgba(220,230,248,0.6)' : 'rgba(255,255,255,0.75)');
-    grd.addColorStop(0.55, bare ? 'rgba(214,225,246,0.36)' : 'rgba(250,252,255,0.45)');
-    grd.addColorStop(0.85, bare ? 'rgba(205,217,238,0.13)' : 'rgba(205,215,232,0.16)');
-    grd.addColorStop(1, 'rgba(205,215,232,0)');
-    g.fillStyle = grd; g.fillRect(0, 0, n, n);
-  }
+  const soft = 1 - blur * 0.72;
+  for (const p of parts) dot(p.x + 0.03 * n, p.y + 0.04 * n, p.r * 1.15, bare ? '186,198,218' : '172,184,204', 0.5 * soft);
+  for (const p of parts) dot(p.x, p.y, p.r, bare ? '238,242,248' : '255,255,255', 0.95 * soft);
   return c;
 }
 
-/** where the low sun catches a crystal: a short bright flash with thin rays */
-function glintSprite(dpr: number) {
-  const n = Math.round(24 * dpr);
+/** a breath of powder, or (dark) the shadow a flying bit casts on what is under it */
+function puffSprite(dpr: number, rgb: string) {
+  const n = Math.round(32 * dpr);
   const c = document.createElement('canvas');
   c.width = c.height = n;
   const g = c.getContext('2d')!;
-  const m = n / 2;
-  let grd = g.createRadialGradient(m, m, 0, m, m, m * 0.55);
-  grd.addColorStop(0, 'rgba(255,255,255,1)');
-  grd.addColorStop(0.35, 'rgba(225,240,255,0.75)');
-  grd.addColorStop(1, 'rgba(180,215,255,0)');
-  g.fillStyle = grd; g.fillRect(0, 0, n, n);
-  for (const [w, h] of [[m * 0.95, 0.06 * n], [0.06 * n, m * 0.95]]) { // the four rays
-    grd = g.createRadialGradient(m, m, 0, m, m, Math.max(w, h));
-    grd.addColorStop(0, 'rgba(255,255,255,0.95)');
-    grd.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = grd; g.fillRect(m - w, m - h / 2, w * 2, h);
-  }
-  return c;
-}
-
-/** the shadow a flying bit of snow casts on the snow under it */
-function shadowSprite(dpr: number) {
-  const n = Math.round(24 * dpr);
-  const c = document.createElement('canvas');
-  c.width = c.height = n;
-  const g = c.getContext('2d')!;
-  const m = n / 2;
-  const grd = g.createRadialGradient(m, m, 0, m, m, m);
-  grd.addColorStop(0, 'rgba(60,86,132,0.9)');
-  grd.addColorStop(0.5, 'rgba(60,86,132,0.4)');
-  grd.addColorStop(1, 'rgba(60,86,132,0)');
+  const grd = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2);
+  grd.addColorStop(0, `rgba(${rgb},0.8)`);
+  grd.addColorStop(0.4, `rgba(${rgb},0.35)`);
+  grd.addColorStop(1, `rgba(${rgb},0)`);
   g.fillStyle = grd; g.fillRect(0, 0, n, n);
   return c;
 }
 
 /**
- * Frost on the glass around the edges: an icy haze, and feathery crystals
- * that grow in from the border and branch like ferns, longest in the corners.
- * Drawn once per size into its own canvas.
+ * Frost on the glass: a breath of white from the edges, made of tiny splinters of
+ * ice lying every way, crowded at the border and in the corners, few further in.
+ * Drawn once per size.
  */
-function drawFrost(fctx: CanvasRenderingContext2D, w: number, h: number, dpr: number, seed: number) {
+function drawFrost(g: CanvasRenderingContext2D, w: number, h: number, dpr: number, seed: number) {
   let rs = seed * 9301 + 49297;
   const rnd = () => ((rs = (rs * 9301 + 49297) % 233280) / 233280);
-  fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  fctx.clearRect(0, 0, w, h);
-  const scale = Math.max(0.6, Math.min(1.15, Math.min(w, h) / 800));
-
-  // the haze: thickest at the edges, gone a little way in
-  const band = 70 * scale;
-  const edge = (x0: number, y0: number, x1: number, y1: number, rx: number, ry: number, rw: number, rh: number) => {
-    const g = fctx.createLinearGradient(x0, y0, x1, y1);
-    g.addColorStop(0, 'rgba(214,229,248,0.7)');
-    g.addColorStop(0.45, 'rgba(226,237,251,0.26)');
-    g.addColorStop(1, 'rgba(240,245,252,0)');
-    fctx.fillStyle = g; fctx.fillRect(rx, ry, rw, rh);
-  };
-  edge(0, 0, 0, band, 0, 0, w, band);
-  edge(0, h, 0, h - band, 0, h - band, w, band);
-  edge(0, 0, band, 0, 0, 0, band, h);
-  edge(w, 0, w - band, 0, w - band, 0, band, h);
-
-  // the crystals: ice ferns, straight stems with paired shoots at sixty degrees
-  const fern = (x: number, y: number, a: number, len: number, width: number, depth: number) => {
-    const ex = x + Math.cos(a) * len, ey = y + Math.sin(a) * len;
-    fctx.lineWidth = width;
-    fctx.beginPath(); fctx.moveTo(x, y); fctx.lineTo(ex, ey); fctx.stroke();
-    if (depth <= 0 || len < 5) return;
-    const n = Math.max(2, Math.round(len / (7 + rnd() * 4)));
-    for (let i = 1; i < n; i++) {
-      const t = i / n;
-      const bx = x + (ex - x) * t, by = y + (ey - y) * t;
-      const sl = len * 0.34 * (1 - t * 0.65) * (0.75 + rnd() * 0.5);
-      for (const side of [-1, 1]) if (rnd() < 0.8) fern(bx, by, a + side * (Math.PI / 3 + (rnd() - 0.5) * 0.12), sl, width * 0.62, depth - 1);
-    }
-  };
-
-  fctx.lineCap = 'round';
-  fctx.shadowColor = 'rgba(70,105,160,0.5)';
-  fctx.shadowBlur = 2;
-  fctx.strokeStyle = 'rgba(255,255,255,0.95)';
-  const perim = 2 * (w + h);
-  const gap = 44 * scale;
-  for (let d = rnd() * gap; d < perim; d += gap * (0.5 + rnd())) {
-    let x: number, y: number, inward: number, along: number;
-    if (d < w) { x = d; y = 0; inward = Math.PI / 2; along = x / w; }
-    else if (d < w + h) { x = w; y = d - w; inward = Math.PI; along = y / h; }
-    else if (d < 2 * w + h) { x = w - (d - w - h); y = h; inward = -Math.PI / 2; along = x / w; }
-    else { x = 0; y = h - (d - 2 * w - h); inward = 0; along = y / h; }
-    // longer toward the corners, where frost gathers first
-    const corner = Math.max(0, 1 - Math.min(along, 1 - along) * 4.2);
-    if (rnd() > 0.4 + corner * 0.6) continue;
-    const len = (14 + rnd() * 30 + corner * corner * 120) * scale;
-    fern(x, y, inward + (rnd() - 0.5) * 1.3, len, (1.1 + rnd() * 0.6) * scale, 2);
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, w, h);
+  const scale = Math.max(0.6, Math.min(1.1, Math.min(w, h) / 800));
+  const band = 46 * scale;
+  for (const [x0, y0, x1, y1, rx, ry, rw, rh] of [[0, 0, 0, band, 0, 0, w, band], [0, h, 0, h - band, 0, h - band, w, band], [0, 0, band, 0, 0, 0, band, h], [w, 0, w - band, 0, w - band, 0, band, h]]) {
+    const grd = g.createLinearGradient(x0, y0, x1, y1);
+    grd.addColorStop(0, 'rgba(238,242,247,0.6)'); grd.addColorStop(0.35, 'rgba(241,245,249,0.22)'); grd.addColorStop(1, 'rgba(244,247,250,0)');
+    g.fillStyle = grd; g.fillRect(rx, ry, rw, rh);
   }
-  fctx.shadowBlur = 0;
+  const perim = 2 * (w + h), light = [new Path2D(), new Path2D(), new Path2D()], shade = new Path2D();
+  for (let i = Math.round(perim * 5.5); i > 0; i--) {
+    const d = rnd() * perim;
+    let x: number, y: number, ix = 0, iy = 0, along: number;
+    if (d < w) { x = d; y = 0; iy = 1; along = x / w; }
+    else if (d < w + h) { x = w; y = d - w; ix = -1; along = y / h; }
+    else if (d < 2 * w + h) { x = d - w - h; y = h; iy = -1; along = x / w; }
+    else { x = 0; y = d - 2 * w - h; ix = 1; along = y / h; }
+    const corner = Math.max(0, 1 - Math.min(along, 1 - along) * 6);
+    // how far the frost has crept in here: uneven, further in the corners
+    const reach = (14 + vnoise(d / 60, 1, seed + 21) * 52 + vnoise(d / 17, 2, seed + 22) * 16 + corner * corner * 70) * scale;
+    const inn = rnd() ** 2.1 * reach, a = rnd() * 6.283, len = 0.4 + rnd() ** 3 * 2.8;
+    x += ix * inn; y += iy * inn;
+    const dx = Math.cos(a) * len, dy = Math.sin(a) * len, p = light[inn > reach * 0.6 ? 0 : 1 + ((rnd() * 2) | 0)];
+    p.moveTo(x, y); p.lineTo(x + dx, y + dy);
+    if (i % 3 === 0) { shade.moveTo(x + 0.6, y + 0.7); shade.lineTo(x + dx + 0.6, y + dy + 0.7); }
+  }
+  g.lineCap = 'round'; g.lineWidth = 0.6;
+  g.strokeStyle = 'rgba(128,146,174,0.17)'; g.stroke(shade); // seen on white paper too
+  light.forEach((p, k) => { g.strokeStyle = `rgba(255,255,255,${0.35 + k * 0.25})`; g.stroke(p); });
 }
 
-type Flake = { x: number; y: number; s: number; vy: number; sway: number; ph: number; w: number; land: number; k: 0 | 1 | 2; rot: number; vr: number };
-type Glint = { x: number; y: number; ph: number; sp: number; sz: number };
+type Flake = { x: number; y: number; s: number; vy: number; sway: number; ph: number; w: number; near: number; k: number; rot: number; vr: number };
 /** a bit of snow in the air: (x, y) is the place on the snow under it, z how high it is */
-type Bit = { x: number; y: number; z: number; vx: number; vy: number; vz: number; r: number; m: number };
+type Bit = { x: number; y: number; z: number; vx: number; vy: number; vz: number; r: number; k: number; rot: number };
+/** powder hanging in the air for a moment */
+type Puff = { x: number; y: number; vx: number; vy: number; r: number; t: number };
 /**
  * Where a button is. A point (u, v) of it, measured from its top left
  * corner, is at (a·u + c·v + tx, b·u + d·v + ty) on the canvas, in css px;
  * (rx, ry) is where that corner stands when nothing moves the button.
  */
 type Pose = { a: number; b: number; c: number; d: number; tx: number; ty: number; w: number; h: number; rx: number; ry: number };
-type Pill = { el: HTMLElement; root: HTMLElement; mover: HTMLElement | null; rad: number; prev: Pose | null; acc: number; away: boolean };
+type Pill = { el: HTMLElement; root: HTMLElement; mover: HTMLElement | null; rad: number; prev: Pose | null; acc: number; away: boolean; box: [number, number, number, number]; up: Float32Array };
 
 const STIR = ['pointerover', 'pointerout', 'pointerdown', 'focusin', 'focusout'] as const;
 
@@ -257,31 +183,34 @@ export function SnowLayer({ ready }: { ready: () => Promise<unknown> }) {
     if (!canvas || !fall || !frost || !snowSeason()) return;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     // a phone or a tablet: only the fall and the frost (see above)
-    const lite = window.matchMedia('(hover: none), (pointer: coarse)').matches;
+    let lite = window.matchMedia('(hover: none), (pointer: coarse)').matches;
     let alive = true;
     let cleanup = () => {};
 
     // after the drum has its first pictures, so the snow never delays them
     ready().then(() => {
       if (!alive) return;
-      const ctx = canvas.getContext('2d');
+      let snow: SnowGL | null = lite ? null : createSnowGL(canvas);
+      if (!snow) lite = true;
       const fctx = fall.getContext('2d');
       const xctx = frost.getContext('2d');
-      if (!ctx || !fctx || !xctx) return;
+      if (!fctx || !xctx) return;
 
       const seed = (Math.random() * 1000) | 0;
       let dpr = 1, cssW = 0, cssH = 0, gw = 0, gh = 0;
       let H = new Float32Array(0), T = new Float32Array(0); // the snow now, and the snow as it first lay
-      let grid: HTMLCanvasElement, gctx: CanvasRenderingContext2D, img: ImageData;
-      let grain: CanvasPattern | null = null;
+      let O = new Float32Array(0); // how high the thing under the snow stands, css px
+      let M = new Float32Array(0); // how freshly the snow was moved: such snow is lumpy
       const sdpr = Math.min(2, window.devicePixelRatio || 1);
-      const sprites = [flakeSprite(sdpr, 0, lite), flakeSprite(sdpr, 1, lite), flakeSprite(sdpr, 2, lite)];
-      const glintImg = glintSprite(sdpr);
-      const shadowImg = shadowSprite(sdpr);
+      const sharp = Array.from({ length: 7 }, () => flakeSprite(sdpr, 0, lite));
+      const soft = Array.from({ length: 3 }, () => flakeSprite(sdpr, 1, lite));
+      const shadowImg = puffSprite(sdpr, '40,52,74');
+      const puffImg = puffSprite(sdpr, '255,255,255');
       let flakes: Flake[] = [];
-      let glints: Glint[] = [];
       let bits: Bit[] = [];
+      let puffs: Puff[] = [];
       let E = new Float32Array(0); // a fixed unevenness, so the plow's edge crumbles
+      let R = new Float32Array(0); // the grains that stay stuck to the glass after the plow
       let B = new Float32Array(0); // where a button lies under the snow
       let Z = new Uint8Array(0); // round the buttons: nothing settles there while one of them is out of place
       let tracks = false; // anything moved that the falling snow has not covered again
@@ -303,16 +232,15 @@ export function SnowLayer({ ready }: { ready: () => Promise<unknown> }) {
         tracks = unsettled = true;
       };
 
+      /** the nearer a flake, the bigger, the faster past and the more out of focus; most are far */
       const newFlake = (top: boolean): Flake => {
-        const depth = Math.random();
-        const s = depth < 0.55 ? 1.8 + Math.random() * 1.6 : depth < 0.9 ? 3.2 + Math.random() * 2.6 : 7 + Math.random() * 6; // far, middle, near
-        const k: 0 | 1 | 2 = s > 6.5 ? 2 : s > 3.2 && Math.random() < 0.5 ? 1 : 0;
+        const near = Math.random() ** 2.6;
+        const s = 2 + near * 15;
         return {
-          k, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 1.6,
-          x: Math.random() * (cssW + 80) - 40,
-          y: top ? -10 - Math.random() * 40 : Math.random() * cssH,
-          s, vy: 16 + s * 8 + Math.random() * 10, sway: 6 + s * 2.2 + Math.random() * 10, ph: Math.random() * 6.28, w: 0.4 + Math.random() * 0.9,
-          land: lite ? Infinity : cssH * (0.25 + Math.random() * 0.85), // with no snow lying there is nothing to settle on: it falls past
+          near, k: (Math.random() * 21) | 0, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 2.4,
+          x: Math.random() * (cssW + 160) - 80,
+          y: top ? -20 - Math.random() * 60 : Math.random() * cssH,
+          s, vy: 34 + near * 150 + Math.random() * 22, sway: 5 + Math.random() * 12 + near * 10, ph: Math.random() * 6.28, w: 0.5 + Math.random() * 1.1,
         };
       };
 
@@ -375,34 +303,35 @@ export function SnowLayer({ ready }: { ready: () => Promise<unknown> }) {
         cssW = Math.max(1, r.width); cssH = Math.max(1, r.height);
         dpr = Math.min(2, window.devicePixelRatio || 1);
         fall.width = frost.width = Math.round(cssW * dpr); fall.height = frost.height = Math.round(cssH * dpr);
-        if (lite) {
-          // a touch screen: a lighter fall than where snow lies, and nothing lying
-          flakes = Array.from({ length: Math.round(Math.min(120, Math.max(44, (cssW * cssH) / 7000))) }, () => newFlake(false));
-          drawFrost(xctx, cssW, cssH, dpr, seed);
-          return;
-        }
-        canvas.width = fall.width; canvas.height = fall.height;
+        flakes = Array.from({ length: Math.round(lite ? Math.min(120, Math.max(44, (cssW * cssH) / 7000)) : Math.min(230, Math.max(80, (cssW * cssH) / 6200))) }, () => newFlake(false));
+        drawFrost(xctx, cssW, cssH, dpr, seed);
+        if (lite || !snow) return;
         gw = Math.ceil(cssW / CELL) + 2; gh = Math.ceil(cssH / CELL) + 2;
-        H = new Float32Array(gw * gh); T = new Float32Array(gw * gh);
-        for (let y = 0; y < gh; y++) {
-          const ty = y / gh;
-          for (let x = 0; x < gw; x++) {
-            const px = x * CELL, py = y * CELL;
-            let h = 1.0 + (fbm(px / 260, py / 260, seed) - 0.5) * 0.5; // drifts
-            h += (fbm(px / 40, py / 40, seed + 5) - 0.5) * 0.24 + (fbm(px / 13, py / 13, seed + 6) - 0.5) * 0.07; // lumps the light picks out
-            h += Math.max(0, ty - 0.7) * 0.6; // deeper along the bottom
-            T[y * gw + x] = H[y * gw + x] = h;
-          }
+        H = new Float32Array(gw * gh); T = new Float32Array(gw * gh); O = new Float32Array(gw * gh); M = new Float32Array(gw * gh); R = new Float32Array(gw * gh);
+        const u = Math.max(0.7, Math.min(1.25, Math.min(cssW, cssH) / 820));
+        for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
+          const px = x * CELL, py = y * CELL, i = y * gw + x;
+          const roll = fbm(px / 230, py / 230, seed), lump = fbm(px / 46, py / 46, seed + 5);
+          // how far in the snow has crept from each side: a bank along the bottom, climbing up the sides into the corners
+          const reach = 0.35 + roll * 1.3;
+          const bank = Math.max(
+            1 - (cssH - py) / (82 * u * reach),
+            1 - Math.min(px, cssW - px) / Math.max(1, 112 * u * reach * (py / cssH) ** 2.4) - Math.max(0, 0.42 - py / cssH) * 6,
+          );
+          let h = bank > -0.6 ? Math.max(0, bank + 0.12) ** 0.75 * 1.25 + Math.max(0, bank + 0.6) * 0.1 : 0;
+          h *= 0.7 + roll * 0.36 + lump * 0.26;
+          h += Math.max(0, roll * 0.6 + lump * 0.4 - 0.56) * 0.9; // thin patches out on the glass
+          T[i] = H[i] = h > 0.02 ? h : 0;
+          R[i] = Math.max(0, vnoise(px / 11, py / 11, seed + 8) - 0.62) * 0.42;
         }
-        // the buttons marked data-snow-bury lie under the snow: it rises over them, a little thinner,
-        // so their shape shows the way things show under a fresh fall
+        // the things marked data-snow-bury stand up from the glass, and snow has settled on them, most along the top
         B = new Float32Array(gw * gh); Z = new Uint8Array(gw * gh);
         pills = [];
         for (const root of roots) {
           rootSize.set(root, root.offsetWidth + 'x' + root.offsetHeight);
           const inner = root.querySelectorAll<HTMLElement>('a, button');
           for (const el of inner.length ? Array.from(inner) : [root]) {
-            const pl: Pill = { el, root, mover: null, rad: 0, prev: null, acc: 0, away: false };
+            const pl: Pill = { el, root, mover: null, rad: 0, prev: null, acc: 0, away: false, box: [0, 0, 0, 0], up: new Float32Array(0) };
             const pose = poseOf(pl, r);
             if (pose.w < 2 || pose.h < 2) continue; // not shown at this width
             const hw = pose.w / 2, hh = pose.h / 2;
@@ -412,12 +341,19 @@ export function SnowLayer({ ready }: { ready: () => Promise<unknown> }) {
             const bx = pose.rx + hw, by = pose.ry + hh; // its middle, where it rests
             const x0 = Math.max(0, Math.floor((bx - hw - 28) / CELL) + 1), x1 = Math.min(gw - 1, Math.ceil((bx + hw + 28) / CELL) + 1);
             const y0 = Math.max(0, Math.floor((by - hh - 28) / CELL) + 1), y1 = Math.min(gh - 1, Math.ceil((by + hh + 28) / CELL) + 1);
+            pl.box = [x0, y0, x1, y1]; pl.up = new Float32Array(Math.max(0, (x1 - x0 + 1) * (y1 - y0 + 1)));
             for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
               const qx = Math.abs((x - 0.5) * CELL - bx) - (hw - rad), qy = Math.abs((y - 0.5) * CELL - by) - (hh - rad);
               const dist = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - rad; // < 0 inside
               const i = y * gw + x;
-              const rise = Math.min(1, Math.max(0, (9 - dist) / 12));
-              T[i] += 0.3 * rise * rise * (3 - 2 * rise); H[i] = T[i];
+              const vy = ((y - 0.5) * CELL - by) / hh, px = x * CELL, py = y * CELL;
+              // a rounded edge, then flat
+              const edge = Math.min(1, Math.max(0, -dist / Math.min(12, rad || 12)));
+              if (dist < 0) O[i] = pl.up[(y - y0) * (x1 - x0 + 1) + x - x0] = (4 + Math.min(5, hh * 0.25)) * Math.sqrt(1 - (1 - edge) ** 2);
+              // the cap: deep on the upper edge, only grains over the words
+              const cap = Math.max(0, 1 - (vy + 1) / (0.3 + fbm(px / 26, 3, seed + 12) * 0.62)), over = Math.min(1, Math.max(0, (5 - dist) / 5));
+              const lie = (cap ** 0.7 * 0.95 + Math.max(0, fbm(px / 15, py / 15, seed + 14) - 0.42) * 0.42) * over;
+              if (dist < 5) T[i] = H[i] = vy < 0 || dist < 0 ? Math.max(dist < 0 ? 0 : T[i], lie) : T[i];
               B[i] = Math.max(B[i], Math.min(1, Math.max(0, (2 - dist) / 4)));
               if (dist < 26) Z[i] = 1;
             }
@@ -425,106 +361,40 @@ export function SnowLayer({ ready }: { ready: () => Promise<unknown> }) {
         }
         E = new Float32Array(gw * gh);
         for (let i = 0; i < E.length; i++) E[i] = vnoise((i % gw) * 0.4, Math.floor(i / gw) * 0.4, seed + 9) * 0.7 + hash(i, 3, seed) * 0.3;
-        bits = [];
+        bits = []; puffs = [];
         tracks = unsettled = false;
         sx0 = sy0 = Infinity; sx1 = sy1 = -Infinity;
         sweepY = Infinity;
-        grid = document.createElement('canvas');
-        grid.width = gw; grid.height = gh;
-        gctx = grid.getContext('2d')!;
-        img = gctx.createImageData(gw, gh);
-        grain = ctx.createPattern(grainTile(dpr), 'repeat');
-        const n = Math.round(Math.min(220, Math.max(70, (cssW * cssH) / 7000)));
-        flakes = Array.from({ length: n }, () => newFlake(false));
-        glints = Array.from({ length: Math.round(Math.min(320, (cssW * cssH) / 4500)) }, () => ({
-          x: Math.random() * cssW, y: Math.random() * cssH, ph: Math.random() * 100, sp: 0.6 + Math.random() * 1.6, sz: 3 + Math.random() * 7,
-        }));
-        shade(0, 0, gw - 1, gh - 1);
-        draw();
-        drawFrost(xctx, cssW, cssH, dpr, seed);
+        snow.size(fall.width, fall.height, dpr, gw, gh, CELL);
+        snow.paint(H, O, M, 0, 0, gw - 1, gh - 1);
       };
 
-      /** light from the top left: slopes facing it glow, the far sides of lumps and rims go a cold blue-grey */
-      const shade = (x0: number, y0: number, x1: number, y1: number) => {
-        const d = img.data;
-        x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(gw - 1, x1); y1 = Math.min(gh - 1, y1);
-        if (x0 > x1 || y0 > y1) return;
-        for (let y = y0; y <= y1; y++) {
-          for (let x = x0; x <= x1; x++) {
-            const i = y * gw + x;
-            const h = H[i];
-            // neighbours one and two cells away, held at the border
-            const xa = x > 0 ? 1 : 0, xb = x > 1 ? 2 : xa, xc = x < gw - 1 ? 1 : 0, xd = x < gw - 2 ? 2 : xc;
-            const ya = y > 0 ? gw : 0, yb = y > 1 ? 2 * gw : ya, yc = y < gh - 1 ? gw : 0, yd = y < gh - 2 ? 2 * gw : yc;
-            const gx = (H[i + xc] - H[i - xa]) * 0.6 + (H[i + xd] - H[i - xb]) * 0.2;
-            const gy = (H[i + yc] - H[i - ya]) * 0.6 + (H[i + yd] - H[i - yb]) * 0.2;
-            const lit = Math.tanh((gx * 0.55 + gy * 0.83) * -3); // > 0 faces the light, soft at the ends
-            const cover = Math.min(1, Math.max(0, h / 0.5));
-            const a = cover * cover * (3 - 2 * cover) * (ALPHA + Math.min(0.07, Math.max(0, h - 1) * 0.12)) * (1 - 0.3 * B[i]);
-            const glow = Math.max(0, lit) * 9, shadow = Math.max(0, -lit);
-            const k = i * 4;
-            d[k] = Math.min(255, 238 + glow * 1.6 - shadow * 34);
-            d[k + 1] = Math.min(255, 242 + glow * 1.4 - shadow * 27);
-            d[k + 2] = Math.min(255, 249 + glow - shadow * 12);
-            d[k + 3] = Math.max(0, Math.min(255, a * 255));
-          }
-        }
-        gctx.putImageData(img, 0, 0, x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+      /** put a bit of snow in the air */
+      const toss = (x: number, y: number, z: number, vx: number, vy: number, vz: number, r: number) => {
+        if (reduced || bits.length >= MAX_BITS) return;
+        bits.push({ x, y, z, vx, vy, vz, r, k: (Math.random() * 7) | 0, rot: Math.random() * 6.28 });
+      };
+      const puff = (x: number, y: number, vx: number, vy: number, r: number) => {
+        if (!reduced && puffs.length < 60) puffs.push({ x, y, vx, vy, r, t: 0 });
       };
 
-      /**
-       * Put the cells x0..x1, y0..y1 of the layer on the screen (all of it by
-       * default): the grid scaled up smooth, the grain over the snow only.
-       * Cell 1 starts at the canvas's edge.
-       */
-      const draw = (x0 = 0, y0 = 0, x1 = gw - 1, y1 = gh - 1) => {
-        x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(gw - 1, x1); y1 = Math.min(gh - 1, y1);
-        if (x0 > x1 || y0 > y1) return;
-        const k = CELL * dpr;
-        // the device pixels those cells cover
-        const X = Math.max(0, Math.floor((x0 - 1) * k)), Y = Math.max(0, Math.floor((y0 - 1) * k));
-        const W = Math.min(canvas.width, Math.ceil(x1 * k)) - X, Hh = Math.min(canvas.height, Math.ceil(y1 * k)) - Y;
-        if (W <= 0 || Hh <= 0) return;
-        // two cells more of the grid than is shown, so the smoothing at the edge of the patch has its neighbours
-        const sx = Math.max(0, x0 - 2), sy = Math.max(0, y0 - 2);
-        const sw = Math.min(gw - 1, x1 + 2) - sx + 1, sh = Math.min(gh - 1, y1 + 2) - sy + 1;
-        ctx.save();
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.beginPath(); ctx.rect(X, Y, W, Hh); ctx.clip();
-        ctx.globalCompositeOperation = 'source-over';
-        ctx.clearRect(X, Y, W, Hh);
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(grid, sx, sy, sw, sh, (sx - 1) * k, (sy - 1) * k, sw * k, sh * k);
-        if (grain) {
-          ctx.globalCompositeOperation = 'source-atop';
-          ctx.fillStyle = grain;
-          ctx.fillRect(X, Y, W, Hh);
-        }
-        ctx.restore();
-      };
-
-      /** cells x0..x1, y0..y1 changed: shade them and what their slope touches, and draw that part again */
-      const paint = (x0: number, y0: number, x1: number, y1: number) => {
-        shade(x0 - 2, y0 - 2, x1 + 2, y1 + 2);
-        draw(x0 - 4, y0 - 4, x1 + 4, y1 + 4);
-      };
-
-      /** one stamp of the plow at (px, py) css, moving along (mx, my) */
-      const plow = (px: number, py: number, mx: number, my: number) => {
+      let kicked = 0; // snow moved that has not yet gone up as powder
+      /** one stamp of the plow at (px, py) css, moving along (mx, my) at a speed */
+      const plow = (px: number, py: number, mx: number, my: number, speed: number) => {
         const cx = px / CELL + 0.5, cy = py / CELL + 0.5, r = BRUSH / CELL, rim = r * RIM;
         const x0 = Math.max(2, Math.floor(cx - rim)), x1 = Math.min(gw - 3, Math.ceil(cx + rim));
         const y0 = Math.max(2, Math.floor(cy - rim)), y1 = Math.min(gh - 3, Math.ceil(cy + rim));
         if (x0 > x1 || y0 > y1) return;
         // the pile along the edge: most of it ahead of the plow, and only where snow still lies, so cleared glass stays clear
         const pile = (i: number, q: number, dx: number, dy: number) =>
-          Math.sin(((q - 1) / (RIM - 1)) * Math.PI) * (1 + (0.6 * Math.max(0, dx * mx + dy * my)) / (q * r)) * Math.min(1, H[i] / 0.35);
+          Math.sin(((q - 1) / (RIM - 1)) * Math.PI) * (0.35 + E[i] * 1.3) * (1 + (0.6 * Math.max(0, dx * mx + dy * my)) / (q * r)) * Math.min(1, H[i] / 0.35);
         let moved = 0, weights = 0;
         for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
           const i = y * gw + x, dx = x - cx, dy = y - cy, q = (Math.sqrt(dx * dx + dy * dy) / r) * (0.86 + E[i] * 0.28);
           if (q < 1) {
             // down to the glass in the middle, crumbling toward the edge
-            const take = H[i] * (q < CORE ? 1 : 1 - ((q - CORE) / (1 - CORE)) ** 2);
+            const all = q < CORE ? 1 : 1 - ((q - CORE) / (1 - CORE)) ** 2;
+            const take = Math.max(0, H[i] - R[i]) * all + Math.min(H[i], R[i]) * 0.06; // a few grains stick, until they are gone over again
             H[i] -= take; moved += take;
           } else if (q < RIM) weights += pile(i, q, dx, dy);
         }
@@ -533,8 +403,18 @@ export function SnowLayer({ ready }: { ready: () => Promise<unknown> }) {
           for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
             const i = y * gw + x, dx = x - cx, dy = y - cy, q = (Math.sqrt(dx * dx + dy * dy) / r) * (0.86 + E[i] * 0.28);
             if (q < 1 || q >= RIM || H[i] <= 0) continue;
-            H[i] = Math.min(2.2, H[i] + share * pile(i, q, dx, dy) + (Math.random() < 0.03 ? Math.random() * 0.3 : 0));
+            const add = share * pile(i, q, dx, dy);
+            H[i] = Math.min(2, H[i] + add);
+            M[i] = Math.min(1, M[i] + add * 5);
           }
+        }
+        // the faster the stroke, the more powder it kicks up, ahead and to the sides
+        for (kicked += moved * POWDER * Math.min(1, speed / 500); kicked >= 1; kicked--) {
+          const side = Math.random() < 0.5 ? -1 : 1, off = BRUSH * (0.5 + Math.random() * 0.5), v = Math.min(speed, 1400);
+          const nx = -my * side, ny = mx * side, out = 20 + Math.random() * 90 + v * 0.08;
+          const x = px + nx * off + mx * 10, y = py + ny * off + my * 10;
+          toss(x, y, 1, mx * v * (0.1 + Math.random() * 0.22) + nx * out, my * v * (0.1 + Math.random() * 0.22) + ny * out, 50 + Math.random() * 130 + v * 0.05, 0.6 + Math.random() ** 3 * 2.6);
+          if (Math.random() < 0.1) puff(x, y, mx * v * 0.12 + nx * 30, my * v * 0.12 + ny * 30, 9 + Math.random() * 12);
         }
         touch(x0, y0, x1, y1);
       };
@@ -552,6 +432,7 @@ export function SnowLayer({ ready }: { ready: () => Promise<unknown> }) {
         let x0 = gw, y0 = gh, x1 = -1, y1 = -1;
         for (let y = ya; y <= yb; y++) for (let x = ax; x <= bx; x++) {
           const i = y * gw + x, diff = T[i] - H[i];
+          if (M[i] > 0) { M[i] = Math.max(0, M[i] - add * 1.5); unsettled = true; }
           if (diff > 0.002) {
             unsettled = true;
             if (held && Z[i]) continue;
@@ -559,10 +440,10 @@ export function SnowLayer({ ready }: { ready: () => Promise<unknown> }) {
           } else if (diff < -0.002) {
             unsettled = true;
             H[i] += diff * sink;
-          } else continue;
+          } else if (!M[i]) continue;
           x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
         }
-        if (x1 >= x0) paint(x0, y0, x1, y1);
+        if (x1 >= x0) snow?.paint(H, O, M, x0, y0, x1, y1);
       };
 
       /**
@@ -572,7 +453,6 @@ export function SnowLayer({ ready }: { ready: () => Promise<unknown> }) {
        * fanning round the ends, on top of the velocity the button gave it.
        */
       const throwBit = (X: number, Y: number, svx: number, svy: number, ou: number, ov: number, p: Pose, hw: number, rad: number) => {
-        if (reduced || bits.length >= MAX_BITS) return;
         let nu = Math.abs(ou) > hw - rad ? ou - Math.sign(ou) * (hw - rad) : 0, nv = ov || Math.random() - 0.5;
         const turn = (Math.random() - 0.5) * 1.4, co = Math.cos(turn), si = Math.sin(turn);
         [nu, nv] = [nu * co - nv * si, nu * si + nv * co];
@@ -581,13 +461,10 @@ export function SnowLayer({ ready }: { ready: () => Promise<unknown> }) {
         nx /= nl; ny /= nl;
         const speed = Math.hypot(svx, svy), k = (speed > 520 ? 520 / speed : 1) * FLICK;
         const out = 30 + Math.random() * 95;
-        const r = 0.9 + Math.random() ** 2.2 * 3.4;
-        bits.push({
-          x: X, y: Y, z: 1,
-          vx: svx * k + nx * out, vy: svy * k + ny * out,
-          vz: 80 + Math.random() * 170 + Math.min(speed, 520) * 0.35, // up off the button, the harder the faster it moved
-          r, m: (BIT * KEEP * r * r) / 4.9, // a few clumps, a lot of specks
-        });
+        toss(X, Y, 4, svx * k + nx * out, svy * k + ny * out,
+          80 + Math.random() * 170 + Math.min(speed, 520) * 0.35, // up off the button, the harder the faster it moved
+          0.6 + Math.random() ** 2.6 * 2.9); // a few clumps, a lot of specks
+        if (Math.random() < 0.05) puff(X, Y, svx * 0.3 + nx * out * 0.5, svy * 0.3 + ny * out * 0.5, 8 + Math.random() * 10);
       };
 
       /**
@@ -640,7 +517,14 @@ export function SnowLayer({ ready }: { ready: () => Promise<unknown> }) {
           const pose = poseOf(pl, cr);
           if (pl.prev && flick(pl, pl.prev, pose, dt)) watchUntil = Math.max(watchUntil, now + 350);
           pl.prev = pose;
-          pl.away = displaced(pose);
+          const away = displaced(pose);
+          if (away !== pl.away) {
+            // it stands here again, or no more: so does what it does to the light
+            const [x0, y0, x1, y1] = pl.box;
+            for (let y = y0, j = 0; y <= y1; y++) for (let x = x0; x <= x1; x++, j++) if (pl.up[j]) O[y * gw + x] = away ? 0 : pl.up[j];
+            touch(x0, y0, x1, y1);
+          }
+          pl.away = away;
         }
       };
 
@@ -650,10 +534,11 @@ export function SnowLayer({ ready }: { ready: () => Promise<unknown> }) {
         if (gx < 2 || gy < 2 || gx > gw - 3 || gy > gh - 3) return;
         const i = gy * gw + gx;
         if (B[i] > 0.4) return;
-        const wide = b.r > 2.4; // a clump spreads, a speck stays where it fell
+        if (b.r < 1) return; // powder: nothing to see where it comes down
+        const m = LUMP * b.r * b.r, wide = b.r > 2; // a clump spreads, a speck stays where it fell
         for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
           const k = ox && oy ? (wide ? 0.0625 : 0) : ox || oy ? 0.125 : wide ? 0.25 : 0.5;
-          if (k) H[i + oy * gw + ox] = Math.min(2.2, H[i + oy * gw + ox] + b.m * k);
+          if (k) { const j = i + oy * gw + ox; H[j] = Math.min(2, H[j] + m * k); M[j] = 1; }
         }
         touch(gx - 1, gy - 1, gx + 1, gy + 1);
       };
@@ -670,6 +555,13 @@ export function SnowLayer({ ready }: { ready: () => Promise<unknown> }) {
           land(b);
           bits[i] = bits[bits.length - 1];
           bits.pop();
+        }
+        for (let i = puffs.length - 1; i >= 0; i--) {
+          const p = puffs[i];
+          p.t += dt / 0.8;
+          p.vx *= drag; p.vy *= drag;
+          p.x += p.vx * dt; p.y += (p.vy + 10) * dt;
+          if (p.t >= 1) { puffs[i] = puffs[puffs.length - 1]; puffs.pop(); }
         }
       };
 
@@ -693,16 +585,16 @@ export function SnowLayer({ ready }: { ready: () => Promise<unknown> }) {
           if (len > 400) { last = { x, y }; continue; } // a jump, not a stroke
           const steps = Math.max(1, Math.ceil(len / (BRUSH * 0.3)));
           const mx = len ? dx / len : 0, my = len ? dy / len : 0;
-          for (let s = 1; s <= steps; s++) plow(last.x + (dx * s) / steps, last.y + (dy * s) / steps, mx, my);
+          for (let s = 1; s <= steps; s++) plow(last.x + (dx * s) / steps, last.y + (dy * s) / steps, mx, my, len / dt);
           last = { x, y };
         }
         pending.length = 0;
 
         // the buttons, while they may be moving, and the snow they threw
         if (pills.length && now < watchUntil) watch(now, dt);
-        if (bits.length) fly(dt);
+        if (bits.length || puffs.length) fly(dt);
 
-        if (dx0 <= dx1) paint(dx0, dy0, dx1, dy1);
+        if (dx0 <= dx1) snow?.paint(H, O, M, dx0, dy0, dx1, dy1);
 
         // the falling snow covers what was moved: a pass a few times a second, a band of rows a frame;
         // nothing falls, nothing covers
@@ -722,57 +614,52 @@ export function SnowLayer({ ready }: { ready: () => Promise<unknown> }) {
         }
 
         // everything in the air
-        if (snowing || bits.length || airDrawn) {
+        if (snowing || bits.length || puffs.length || airDrawn) {
           fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
           fctx.clearRect(0, 0, cssW, cssH);
           fctx.globalCompositeOperation = 'source-over';
           if (snowing) {
             const t = now / 1000;
-            // glints on the lying snow: brief flashes, only where it lies deep
-            for (const gl of glints) {
-              const v = Math.sin(t * gl.sp + gl.ph);
-              if (v < 0.93) continue;
-              const hcell = H[Math.min(gh - 1, Math.floor(gl.y / CELL) + 1) * gw + Math.min(gw - 1, Math.floor(gl.x / CELL) + 1)];
-              if (hcell < 0.75) continue;
-              const a = (v - 0.93) / 0.07;
-              fctx.globalAlpha = a * a;
-              const z = gl.sz * (0.6 + a * 0.6);
-              fctx.drawImage(glintImg, gl.x - z / 2, gl.y - z / 2, z, z);
-            }
-            // the falling flakes
+            // the wind: one gust for all, felt more by what is near
+            const gust = Math.sin(t * 0.23) * 16 + Math.sin(t * 0.61 + 1.3) * 9 + 8;
             for (let i = 0; i < flakes.length; i++) {
               const f = flakes[i];
               f.y += f.vy * dt;
-              f.x += (7 + Math.sin(t * 0.3) * 5) * dt; // a light wind that comes and goes
-              const x = f.x + Math.sin(t * f.w + f.ph) * f.sway;
-              // middle and near flakes settle onto the snow, the far ones fall past
-              const fade = f.s > 3 ? Math.min(1, Math.max(0, (f.land - f.y) / 40)) : 1;
-              if (f.y > cssH + 12 || x > cssW + 30 || fade <= 0) { flakes[i] = newFlake(true); continue; }
-              const size = f.s * (f.k === 2 ? 2.6 : 2.4);
-              fctx.globalAlpha = (f.k === 2 ? 0.7 : f.s < 3 ? 0.8 : 0.95) * fade;
-              if (f.k === 1) {
-                f.rot += f.vr * dt;
-                fctx.save(); fctx.translate(x, f.y); fctx.rotate(f.rot);
-                fctx.drawImage(sprites[1], -size / 2, -size / 2, size, size);
-                fctx.restore();
-              } else fctx.drawImage(sprites[f.k], x - size / 2, f.y - size / 2, size, size);
+              f.x += gust * (0.4 + f.near * 1.8) * dt;
+              f.rot += f.vr * dt;
+              // it does not swing like a pendulum: two uneven sways, and it slips as it turns
+              const x = f.x + Math.sin(t * f.w + f.ph) * f.sway + Math.sin(t * f.w * 2.3 + f.ph * 1.7) * f.sway * 0.35;
+              if (f.y > cssH + 20 || x > cssW + 90 || x < -90) { flakes[i] = newFlake(true); continue; }
+              const img = f.near > 0.45 ? soft[f.k % 3] : sharp[f.k % 7];
+              fctx.globalAlpha = f.near > 0.45 ? 0.75 : 0.6 + Math.min(1, f.near * 4) * 0.4;
+              const c = Math.cos(f.rot) * dpr, sn = Math.sin(f.rot) * dpr, z = f.s * 1.35;
+              fctx.setTransform(c, sn, -sn, c, x * dpr, f.y * dpr);
+              fctx.drawImage(img, -z / 2, -z / 2, z, z);
             }
+            fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
           }
           // the thrown snow: each bit's shadow on the snow under it, pulling in as it comes down, then the bits
           for (const b of bits) {
             const lift = Math.min(1, b.z / 36), s = b.r * (2.6 + lift * 2.2);
-            fctx.globalAlpha = 0.22 * (1 - lift * 0.6);
+            fctx.globalAlpha = 0.15 * (1 - lift * 0.6);
             fctx.drawImage(shadowImg, b.x + b.z * 0.3 - s / 2, b.y + b.z * 0.42 - s / 2, s, s);
+          }
+          for (const p of puffs) {
+            const z = p.r * (1.4 + p.t * 2.6);
+            fctx.globalAlpha = 0.34 * (1 - p.t) ** 1.6;
+            fctx.drawImage(puffImg, p.x - z, p.y - z, z * 2, z * 2);
           }
           fctx.globalAlpha = 1;
           for (const b of bits) {
-            const s = b.r * 3.4;
-            fctx.drawImage(sprites[b.r > 3 ? 1 : 0], b.x - s / 2, b.y - b.z - s / 2, s, s);
+            const c = Math.cos(b.rot) * dpr, sn = Math.sin(b.rot) * dpr, z = b.r * 2.9;
+            fctx.setTransform(c, sn, -sn, c, b.x * dpr, (b.y - b.z) * dpr);
+            fctx.drawImage(sharp[b.k], -z / 2, -z / 2, z, z);
           }
-          airDrawn = snowing || bits.length > 0;
+          fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          airDrawn = snowing || bits.length > 0 || puffs.length > 0;
         }
 
-        if (snowing || bits.length || now < watchUntil) schedule();
+        if (snowing || bits.length || puffs.length || now < watchUntil) schedule();
         else prev = 0;
       };
       const schedule = () => { if (!raf && alive) raf = requestAnimationFrame(frame); };
@@ -811,6 +698,13 @@ export function SnowLayer({ ready }: { ready: () => Promise<unknown> }) {
         if (roots.some((root) => rootSize.get(root) !== root.offsetWidth + 'x' + root.offsetHeight)) { build(); schedule(); }
       });
 
+      // the graphics card can take its context back at any time
+      const onLost = (e: Event) => { e.preventDefault(); canvas.style.visibility = 'hidden'; snow = null; };
+      const onBack = () => { snow = createSnowGL(canvas); if (snow) { build(); canvas.style.visibility = ''; schedule(); } };
+      canvas.addEventListener('webglcontextlost', onLost);
+      canvas.addEventListener('webglcontextrestored', onBack);
+
+      if (lite) frost.style.zIndex = '7'; // nothing lies on the glass here
       build();
       if (!lite) canvas.style.opacity = '1';
       fall.style.opacity = '1';
@@ -833,6 +727,9 @@ export function SnowLayer({ ready }: { ready: () => Promise<unknown> }) {
       cleanup = () => {
         cancelAnimationFrame(raf);
         clearTimeout(resizeTimer);
+        canvas.removeEventListener('webglcontextlost', onLost);
+        canvas.removeEventListener('webglcontextrestored', onBack);
+        snow?.destroy();
         io.disconnect();
         ro.disconnect();
         wakeRef.current = () => {};
@@ -854,7 +751,7 @@ export function SnowLayer({ ready }: { ready: () => Promise<unknown> }) {
     <>
       <canvas ref={ref} aria-hidden className="pointer-events-none absolute inset-0 z-[5] block h-full w-full" style={fade} />
       <canvas ref={fallRef} aria-hidden className="pointer-events-none absolute inset-0 z-[6] block h-full w-full" style={fade} />
-      <canvas ref={frostRef} aria-hidden className="pointer-events-none absolute inset-0 z-[7] block h-full w-full" style={{ opacity: 0, transition: 'opacity 3s ease-out' }} />
+      <canvas ref={frostRef} aria-hidden className="pointer-events-none absolute inset-0 z-[3] block h-full w-full" style={{ opacity: 0, transition: 'opacity 3s ease-out' }} />
     </>
   );
 }

@@ -1213,10 +1213,10 @@ export function HeroCanvas() {
           ))}
         </ul>
         <h1 className="sr-only">{tx('Salome Mosiava, Senior Product Designer and Art Director', 'სალომე მოსიავა, სენიორ პროდაქტ დიზაინერი და არტ დირექტორი')}</h1>
-        {/* under the snow in winter (data-snow-bury): it shows through as a shape in the snow, still takes clicks, and throws the snow off when it moves */}
+        {/* snow settles on what is marked data-snow-bury in winter; it still takes clicks, and throws the snow off when it moves */}
         <div data-snow-bury className="absolute left-1/2 top-1/2 z-[4] -translate-x-1/2 -translate-y-1/2"><CtaLink /></div>
         <PauseButton className="absolute right-3 top-3 sm:right-auto sm:top-auto sm:left-2 sm:bottom-24 z-10" />
-        <div data-snow-bury className="pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 z-[4] hidden sm:block rounded-md bg-white/80 px-3 py-1.5 text-[13px] text-[#6e6e6e] backdrop-blur-md whitespace-nowrap">
+        <div className="pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 z-10 hidden sm:block rounded-md bg-white/80 px-3 py-1.5 text-[13px] text-[#6e6e6e] backdrop-blur-md whitespace-nowrap">
           <span className="hidden sm:inline">{tx('Move to look around, click to open', 'კურსორით დაათვალიერე, დააჭირე გასახსნელად')}</span>
           <span className="sm:hidden">{tx('Swipe to spin, tap to open', 'გაასრიალე, დააჭირე გასახსნელად')}</span>
         </div>

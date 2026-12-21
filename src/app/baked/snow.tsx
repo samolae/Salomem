@@ -2,7 +2,9 @@ import { useEffect, useRef } from 'react';
 import { useMotionPause } from './shell';
 
 /*
- * Winter: a deep layer of snow over the home drum, with snow still falling.
+ * Winter: a light fall of snow over the home drum, with snow still falling. It
+ * lies in a few soft drifts at the edges and on the buttons, and the glass between is
+ * clear: a haze over everything would read as fog and hide the work.
  * The pointer plows through it: the path clears down to the work underneath
  * and the snow it moves piles up along the edges.
  *
@@ -37,7 +39,7 @@ const CELL = 3; // css px per grid cell
 const BRUSH = 40; // plow radius, css px
 const CORE = 0.72; // the part of it that clears to the glass in one pass
 const RIM = 1.5; // the moved snow piles up out to this many radii
-const ALPHA = 0.97; // how much of the drum the full layer hides
+const ALPHA = 0.95; // how much of the drum the snow hides where it lies
 const SNOWFALL = 1 / 220; // depth the falling snow lays down per second (the full layer is about 1, half of it hides the drum)
 const SINK_S = 90; // time constant of piles sinking back
 const BAND = 24; // rows of cells the falling snow is laid on in one frame
@@ -47,7 +49,7 @@ const STILL = 0.06; // css px a frame: less than this is not movement
 const LOOSE = 1.6; // css px a button has to move for most of the snow on it to come loose
 const EDGE = 3; // css px the layer on a button reaches past its edge
 const FLICK = 1.5; // the snow leaves a little faster than the button moves: it is flicked, not carried
-const BIT = 4.5; // snow in one flying bit, in cells of full depth
+const BIT = 1.8; // snow in one flying bit, in cells of full depth
 const KEEP = 0.24; // how much of the thrown snow stays as lumps where it lands; the rest is powder
 const GRAVITY = 900; // css px/s²
 const DRAG = 2.2; // per second: powder is light and the air slows it
@@ -275,7 +277,7 @@ export function SnowLayer({ ready }: { ready: () => Promise<unknown> }) {
       let grid: HTMLCanvasElement, gctx: CanvasRenderingContext2D, img: ImageData;
       let grain: CanvasPattern | null = null;
       const sdpr = Math.min(2, window.devicePixelRatio || 1);
-      const sprites = [flakeSprite(sdpr, 0, lite), flakeSprite(sdpr, 1, lite), flakeSprite(sdpr, 2, lite)];
+      const sprites = [flakeSprite(sdpr, 0, true), flakeSprite(sdpr, 1, true), flakeSprite(sdpr, 2, true)];
       const glintImg = glintSprite(sdpr);
       const shadowImg = shadowSprite(sdpr);
       let flakes: Flake[] = [];
@@ -388,10 +390,12 @@ export function SnowLayer({ ready }: { ready: () => Promise<unknown> }) {
           const ty = y / gh;
           for (let x = 0; x < gw; x++) {
             const px = x * CELL, py = y * CELL;
-            let h = 1.0 + (fbm(px / 260, py / 260, seed) - 0.5) * 0.5; // drifts
-            h += (fbm(px / 40, py / 40, seed + 5) - 0.5) * 0.24 + (fbm(px / 13, py / 13, seed + 6) - 0.5) * 0.07; // lumps the light picks out
-            h += Math.max(0, ty - 0.7) * 0.6; // deeper along the bottom
-            T[y * gw + x] = H[y * gw + x] = h;
+            // where it lies at all: along the edges, most at the bottom, and hardly anywhere over the work
+            const side = Math.max(0, 1 - Math.min(px, cssW - px) / 130), low = Math.max(0, 1 - (cssH - py) / 110), high = Math.max(0, 1 - py / 60);
+            const lies = (fbm(px / 150, py / 150, seed) - 0.5) * 1.3 - 0.52 + side * (0.3 + 0.45 * ty) + low * 0.78 + high * 0.3;
+            const m = Math.min(1, Math.max(0, lies / 0.2));
+            let h = m * m * (3 - 2 * m) * (0.82 + (fbm(px / 40, py / 40, seed + 5) - 0.5) * 0.5 + (fbm(px / 13, py / 13, seed + 6) - 0.5) * 0.16); // lumps the light picks out
+            T[y * gw + x] = H[y * gw + x] = Math.min(1.05, Math.max(0, h));
           }
         }
         // the buttons marked data-snow-bury lie under the snow: it rises over them, a little thinner,
@@ -417,7 +421,9 @@ export function SnowLayer({ ready }: { ready: () => Promise<unknown> }) {
               const dist = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - rad; // < 0 inside
               const i = y * gw + x;
               const rise = Math.min(1, Math.max(0, (9 - dist) / 12));
-              T[i] += 0.3 * rise * rise * (3 - 2 * rise); H[i] = T[i];
+              // on a button only the upper edge holds snow, so its words stay clear
+              const down = ((y - 0.5) * CELL - by) / hh, cap = Math.min(1, Math.max(0, (0.05 + (vnoise((x * CELL) / 16, 5, seed + 11) - 0.5) * 0.5 - 0.42 - down) / 0.28));
+              if (dist < 6) T[i] = H[i] = rise * cap * cap * (3 - 2 * cap) * 0.95;
               B[i] = Math.max(B[i], Math.min(1, Math.max(0, (2 - dist) / 4)));
               if (dist < 26) Z[i] = 1;
             }
@@ -434,7 +440,7 @@ export function SnowLayer({ ready }: { ready: () => Promise<unknown> }) {
         gctx = grid.getContext('2d')!;
         img = gctx.createImageData(gw, gh);
         grain = ctx.createPattern(grainTile(dpr), 'repeat');
-        const n = Math.round(Math.min(220, Math.max(70, (cssW * cssH) / 7000)));
+        const n = Math.round(Math.min(220, Math.max(70, (cssW * cssH) / 9500)));
         flakes = Array.from({ length: n }, () => newFlake(false));
         glints = Array.from({ length: Math.round(Math.min(320, (cssW * cssH) / 4500)) }, () => ({
           x: Math.random() * cssW, y: Math.random() * cssH, ph: Math.random() * 100, sp: 0.6 + Math.random() * 1.6, sz: 3 + Math.random() * 7,
@@ -459,8 +465,8 @@ export function SnowLayer({ ready }: { ready: () => Promise<unknown> }) {
             const gx = (H[i + xc] - H[i - xa]) * 0.6 + (H[i + xd] - H[i - xb]) * 0.2;
             const gy = (H[i + yc] - H[i - ya]) * 0.6 + (H[i + yd] - H[i - yb]) * 0.2;
             const lit = Math.tanh((gx * 0.55 + gy * 0.83) * -3); // > 0 faces the light, soft at the ends
-            const cover = Math.min(1, Math.max(0, h / 0.5));
-            const a = cover * cover * (3 - 2 * cover) * (ALPHA + Math.min(0.07, Math.max(0, h - 1) * 0.12)) * (1 - 0.3 * B[i]);
+            const cover = Math.min(1, Math.max(0, h / 0.36));
+            const a = cover * cover * (3 - 2 * cover) * (ALPHA + Math.min(0.07, Math.max(0, h - 1) * 0.12)) ;
             const glow = Math.max(0, lit) * 9, shadow = Math.max(0, -lit);
             const k = i * 4;
             d[k] = Math.min(255, 238 + glow * 1.6 - shadow * 34);
@@ -733,7 +739,7 @@ export function SnowLayer({ ready }: { ready: () => Promise<unknown> }) {
               const v = Math.sin(t * gl.sp + gl.ph);
               if (v < 0.93) continue;
               const hcell = H[Math.min(gh - 1, Math.floor(gl.y / CELL) + 1) * gw + Math.min(gw - 1, Math.floor(gl.x / CELL) + 1)];
-              if (hcell < 0.75) continue;
+              if (hcell < 0.4) continue;
               const a = (v - 0.93) / 0.07;
               fctx.globalAlpha = a * a;
               const z = gl.sz * (0.6 + a * 0.6);

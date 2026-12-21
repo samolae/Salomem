@@ -7,6 +7,7 @@ import { IMG } from '../lib/cld';
 import { LeaningPills } from './flourish';
 import { useI18n } from './i18n';
 import { enhance } from '../media';
+import { EASE } from '../lib/motion';
 
 /* ── Tokens ───────────────────────────────────────────────────────── */
 export const T = {
@@ -58,11 +59,16 @@ export function Reveal({ children, delay = 0, className = '' }: { children: Reac
       className={className}
       initial={false}
       animate={!armed || seen || reduce ? { opacity: 1, y: 0 } : { opacity: 0.001, y: 18 }}
-      transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay }}
+      transition={{ duration: 0.7, ease: EASE, delay }}
     >
       {children}
     </motion.div>
   );
+}
+
+/* ── A case title that opens line by line (.title-part, styles/index.css) ── */
+export function TitlePart({ children, delay = 0 }: { children: ReactNode; delay?: number }) {
+  return <span className="title-part" style={{ ['--d' as string]: `${delay}s` }}><span>{children}</span></span>;
 }
 
 /* ── Centered page intro, the way the home intro reads ───────────── */
@@ -295,7 +301,7 @@ export function AreuliBlock({ compact = false }: { compact?: boolean }) {
             into a tall box, so it asks for its height (~210px), not its width */}
         <img src="/areuli.jpg" alt="areuli.design" loading={compact ? 'eager' : 'lazy'} decoding="async" width="960" height="960"
           sizes={compact ? '210px' : '(min-width: 768px) 50vw, 100vw'}
-          className="block w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]" />
+          className="block w-full h-full object-cover zoom" />
       </div>
       <div className={`flex flex-col justify-center ${compact ? 'p-5 sm:p-6' : 'p-8 sm:p-14'}`}>
         <div className="text-[13px] text-[#ff8a5c] mb-3">{tx('My brand', 'ჩემი ბრენდი')}</div>

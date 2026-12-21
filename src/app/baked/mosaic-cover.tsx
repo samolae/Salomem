@@ -49,7 +49,7 @@ export function MosaicCover({ bg, items, widths = [1.35, 1, 1.15, 0.9], shift = 
                           muted loop playsInline autoPlay preload="metadata" aria-hidden className="absolute inset-0 h-full w-full object-cover" />
                       ) : (
                         <img src={small(m.src)} alt="" loading="lazy" decoding="async" draggable={false}
-                          className="absolute inset-0 h-full w-full object-cover transition-transform duration-[1200ms] ease-out group-hover:scale-[1.07]"
+                          className="absolute inset-0 h-full w-full object-cover zoom"
                           style={{ transitionDelay: `${d}ms` }} />
                       )}
                     </div>

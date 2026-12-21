@@ -9,6 +9,7 @@ import { useI18n } from './i18n';
 import { BookingProvider } from './booking';
 import { LeaningPills, SwingingBadge } from './flourish';
 import { ContactSticker } from './contact-sticker';
+import { SPRING } from '../lib/motion';
 
 /* ── Shared "pause motion" switch ─────────────────────────────────── */
 const PauseCtx = createContext<{ paused: boolean; toggle: () => void }>({ paused: false, toggle: () => {} });
@@ -111,7 +112,7 @@ function MobileDock() {
   const local = (e: React.PointerEvent) => e.clientX - (bar.current?.getBoundingClientRect().left ?? 0);
   const hovered = near(px);
   const activeIdx = DOCK.findIndex((d) => (d.to === '/' ? bare === '/' : isActive(bare, d.to)));
-  const spring = reduce ? { duration: 0 } : { type: 'spring' as const, stiffness: 380, damping: 34, mass: 0.9 };
+  const spring = reduce ? { duration: 0 } : SPRING.snap;
   const fade = reduce ? { duration: 0 } : { duration: 0.18, delay: 0.06 };
 
   return (
@@ -274,7 +275,7 @@ function FloatingCta() {
       {show && (
         <motion.div
           initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 20 }}
-          transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+          transition={SPRING.snap}
           className="hidden sm:block fixed bottom-4 left-1/2 -translate-x-1/2 z-[65]"
           style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
         >

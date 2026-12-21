@@ -76,7 +76,7 @@ const DASTURI_LIVE = true;
 function UnispaceCover() {
   return (
     <div className="flex h-full items-center justify-center p-[7%] bg-[radial-gradient(circle_at_70%_25%,#2a2f6b,#0b0d16_70%)]">
-      <img {...IMG.caseMain(unispaceLogin)} alt="" loading="lazy" decoding="async" className="max-h-full w-auto max-w-full rounded-[10px] shadow-[0_40px_90px_-30px_rgba(0,0,0,0.85)] transition-transform duration-700 ease-out group-hover:scale-[1.03]" />
+      <img {...IMG.caseMain(unispaceLogin)} alt="" loading="lazy" decoding="async" className="max-h-full w-auto max-w-full rounded-[10px] shadow-[0_40px_90px_-30px_rgba(0,0,0,0.85)] zoom" />
     </div>
   );
 }
@@ -86,7 +86,7 @@ function DasturiCover() {
     <div className="flex h-full items-center justify-center bg-[#111111]">
       {/* plays once it is on screen (lib/blur-up.ts), so the film is not part of the first load */}
       <video src="/cases/dasturi/chrome-logo.mp4" poster="/cases/dasturi/chrome-logo.jpg" muted loop playsInline data-autoplay="" preload="none" aria-hidden
-        className="h-full aspect-square object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]" style={{ mixBlendMode: 'lighten' }} />
+        className="h-full aspect-square object-cover zoom" style={{ mixBlendMode: 'lighten' }} />
     </div>
   );
 }
@@ -113,8 +113,8 @@ function FitmealBento() {
         <div key={k} className="relative overflow-hidden rounded-[4px]" style={{ gridColumn: col, gridRow: row }}>
           {/* the picture's own light copies (240 px up, app/media.ts), so a small cell gets a small file */}
           <img src={`/cases/fitmeal/${k}.jpg`} sizes={i === 0 ? '(min-width: 768px) 17vw, 34vw' : '(min-width: 768px) 9vw, 17vw'} alt="" loading="lazy" decoding="async"
-            className="absolute inset-0 h-full w-full object-cover transition-transform duration-[1200ms] ease-out group-hover:scale-[1.07]"
-            style={{ transitionDelay: `${(i % 4) * 60}ms` }} />
+            className="absolute inset-0 h-full w-full object-cover zoom"
+            style={{ transitionDelay: `${(i % 4) * 25}ms` }} />
         </div>
       ))}
     </div>
@@ -130,12 +130,12 @@ const CLD = 'https://res.cloudinary.com/dgfn598qb/image/upload/f_auto,q_auto';
 function HoverCover({ img, srcSet, alt = '', film, swap }: { img: string; srcSet?: string; alt?: string; film?: string; swap?: string }) {
   return (
     <div className="relative h-full w-full">
-      <img src={img} srcSet={srcSet} sizes="(min-width: 768px) 50vw, 100vw" alt={alt} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover transition-transform duration-[1200ms] ease-out group-hover:scale-[1.04]" />
-      {swap && <img src={swap} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-700 group-hover:opacity-100" />}
+      <img src={img} srcSet={srcSet} sizes="(min-width: 768px) 50vw, 100vw" alt={alt} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover zoom" />
+      {swap && <img src={swap} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-[400ms] group-hover:opacity-100" />}
       {film && (
         <video src={film} muted loop playsInline preload="none" aria-hidden
           onMouseEnter={(e) => e.currentTarget.play().catch(() => {})}
-          className="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+          className="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-[400ms] group-hover:opacity-100"
           ref={(v) => { if (!v) return; const card = v.closest('a'); if (!card || (card as HTMLElement).dataset.film) return; (card as HTMLElement).dataset.film = '1';
             card.addEventListener('mouseenter', () => { v.play().catch(() => {}); }); card.addEventListener('mouseleave', () => v.pause()); }} />
       )}
@@ -149,10 +149,10 @@ function ScreensCover({ bg, screens, glow }: { bg: string; screens: string[]; gl
     <div className="relative h-full w-full overflow-hidden" style={{ background: bg }}>
       {glow && <div aria-hidden className="absolute -inset-[20%] opacity-60" style={{ background: `radial-gradient(closest-side, ${glow}, transparent)` }} />}
       <div className="absolute inset-0 [perspective:1800px]">
-        <div className="absolute left-1/2 top-1/2 w-[78%] -translate-x-1/2 -translate-y-1/2 [transform-style:preserve-3d] transition-transform duration-[900ms] ease-[cubic-bezier(.2,.7,.2,1)] [transform:rotateX(22deg)_rotateZ(-10deg)] group-hover:[transform:rotateX(14deg)_rotateZ(-6deg)_scale(1.03)]">
+        <div className="absolute left-1/2 top-1/2 w-[78%] -translate-x-1/2 -translate-y-1/2 [transform-style:preserve-3d] transition-transform duration-[400ms] ease-[cubic-bezier(.22,1,.36,1)] [transform:rotateX(22deg)_rotateZ(-10deg)] group-hover:[transform:rotateX(14deg)_rotateZ(-6deg)_scale(1.03)]">
           {screens.map((src, i) => (
             <img key={src} {...IMG.caseMain(src)} alt="" loading="lazy" decoding="async"
-              className="absolute left-0 top-0 w-full rounded-[8px] shadow-[0_40px_80px_-30px_rgba(0,0,0,0.6)] transition-transform duration-[900ms] ease-[cubic-bezier(.2,.7,.2,1)]"
+              className="absolute left-0 top-0 w-full rounded-[8px] shadow-[0_40px_80px_-30px_rgba(0,0,0,0.6)] transition-transform duration-[400ms] ease-[cubic-bezier(.22,1,.36,1)]"
               style={{ transform: `translate3d(${(i - (screens.length - 1) / 2) * 16}%, ${(i - (screens.length - 1) / 2) * -14}%, ${i * 40}px)`, position: i === screens.length - 1 ? 'relative' : 'absolute', zIndex: i }} />
           ))}
         </div>
@@ -228,7 +228,7 @@ const STUDIES: Study[] = [
     en: 'Social media for Zummo juicers in Georgia: Georgian reels, posts and AI product scenes that speak to cafés, hotels and restaurants.',
     ka: 'სოციალური მედია Zummo-ს წვენსაწურებისთვის საქართველოში: ქართული რილსები, პოსტები და AI ვიზუალები კაფეებისთვის, სასტუმროებისა და რესტორნებისთვის.',
     tags: [{ en: 'Social media', ka: 'სოციალური მედია' }, { en: 'Motion', ka: 'მოუშენი' }, { en: 'AI campaign', ka: 'AI კამპანია' }],
-    cover: <div className="relative h-full w-full bg-[#f9f9f9]"><img src="/cases/zummo/cover.jpg" alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-contain object-bottom origin-bottom scale-[1.2] transition-transform duration-[1200ms] ease-out group-hover:scale-[1.25]" /></div>,
+    cover: <div className="relative h-full w-full bg-[#f9f9f9]"><img src="/cases/zummo/cover.jpg" alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-contain object-bottom origin-bottom zoom zoom-from-120" /></div>,
     peek: '/cases/zummo/bar-01.jpg',
   },
   {

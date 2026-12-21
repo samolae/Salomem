@@ -1,5 +1,6 @@
 import { Children, useEffect, useRef, useState, type CSSProperties, type ElementType, type ReactNode } from 'react';
 import { m as motion, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react';
+import { EASE } from '../lib/motion';
 
 /*
  * Shared motion for the UX/UI case studies. Every primitive is safe by
@@ -32,7 +33,6 @@ export function useInViewOnce<T extends Element>(rootMargin = '0px 0px -12% 0px'
   return [ref, seen] as const;
 }
 
-const EASE = [0.16, 1, 0.3, 1] as const;
 
 /* ── Text: each line slides up out of a mask ───────────────────────────── */
 

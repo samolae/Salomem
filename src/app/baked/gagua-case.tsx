@@ -3,11 +3,13 @@ import { Link } from 'react-router';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { SEO } from '../components/seo';
 import { BakedShell, useMotionPause } from './shell';
-import { CtaLink, Reveal, T } from './ui';
+import { CtaLink, Reveal, T, TitlePart } from './ui';
 import { useI18n } from './i18n';
 import { MoreCases } from './case-studies';
 import { GaguaLettering } from './gagua-cover';
 import { FactValue } from '../lib/client-links';
+import { CaseHeroTarget } from '../components/case-transition';
+import { RevealLines } from '../components/case-motion';
 
 /*
  * Gagua Clinic: a maternity and family clinic in Tbilisi, told as one brand
@@ -48,13 +50,13 @@ function Row({ items, max }: { items: M[]; max?: number }) {
 function Chapter({ n, name, title, children }: { n: string; name: string; title: string; children?: ReactNode }) {
   return (
     <header id={`c${n}`} className="scroll-mt-20 px-5 sm:px-8 pt-24 sm:pt-32 pb-8 sm:pb-10">
-      <Reveal className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,2.1fr)] gap-4 md:gap-10 max-w-[1400px]">
-        <div className="text-[13px] tracking-[0.08em] uppercase" style={{ color: GREEN, fontWeight: 600 }}>{n} / {name}</div>
+      <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,2.1fr)] gap-4 md:gap-10 max-w-[1400px]">
+        <Reveal><div className="text-[13px] tracking-[0.08em] uppercase" style={{ color: GREEN, fontWeight: 600 }}>{n} / {name}</div></Reveal>
         <div>
-          <h2 className="text-[30px] sm:text-[48px] leading-[1.02] tracking-[-0.015em]" style={{ fontFamily: T.display, fontWeight: 900 }}>{title}</h2>
-          {children && <p className="mt-4 text-[18px] sm:text-[22px] leading-[1.35] text-[#333] max-w-[820px]">{children}</p>}
+          <RevealLines as="h2" className="text-[30px] sm:text-[48px] leading-[1.02] tracking-[-0.015em]" style={{ fontFamily: T.display, fontWeight: 900 }}>{title}</RevealLines>
+          {children && <Reveal delay={0.1}><p className="mt-4 text-[18px] sm:text-[22px] leading-[1.35] text-[#333] max-w-[820px]">{children}</p></Reveal>}
         </div>
-      </Reveal>
+      </div>
     </header>
   );
 }
@@ -273,12 +275,13 @@ export function GaguaCase() {
         keywords="Gagua Clinic, გაგუას კლინიკა, lettering, Georgian lettering, campaign, medical concierge, social media, Salome Mosiava"
         type="article"
       />
+      <CaseHeroTarget path="/projects/gagua" />
       <article className="pt-14 sm:pt-[52px] text-[#111]">
         {/* title */}
         <header className="px-5 sm:px-8 pt-10 sm:pt-16 pb-6 sm:pb-8">
           <span aria-hidden />
           <h1 className="mt-6 text-[40px] sm:text-[72px] leading-[0.95] tracking-[-0.02em]" style={{ fontFamily: T.display, fontWeight: 900 }}>
-            {tx('Gagua Clinic', 'გაგუას კლინიკა')}<span style={{ color: GREEN }}>.</span>
+            <TitlePart delay={0.1}>{tx('Gagua Clinic', 'გაგუას კლინიკა')}<span style={{ color: GREEN }}>.</span></TitlePart>
           </h1>
           <ul className="mt-6 flex flex-wrap gap-1.5">
             {tags.map((t) => <li key={t} className="inline-flex items-center h-8 px-3.5 rounded-full border border-[#111]/80 text-[13px]">{t}</li>)}

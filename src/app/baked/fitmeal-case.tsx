@@ -12,6 +12,7 @@ import { CASES } from './cases';
 import { useI18n } from './i18n';
 import { MoreCases } from './case-studies';
 import { enhance } from '../media';
+import { SPRING } from '../lib/motion';
 
 /*
  * FitMeal: a spring campaign made with AI. The page is as light as the
@@ -73,7 +74,7 @@ function Photo({ k, onOpen, sizes = '(min-width: 768px) 33vw, 100vw', className 
         alt={tx(s.en, s.ka)}
         loading="lazy"
         decoding="async"
-        className={`block w-full transition-transform duration-[900ms] ease-[cubic-bezier(.2,.7,.2,1)] group-hover:scale-[1.03] ${cover ? 'h-full object-cover' : 'h-auto'}`}
+        className={`block w-full zoom ${cover ? 'h-full object-cover' : 'h-auto'}`}
       />
     </button>
   );
@@ -223,7 +224,7 @@ function FormatSwitch() {
           style={{ height: H }}
           animate={{ aspectRatio: fmt === '45' ? 4 / 5 : 9 / 16 }}
           initial={false}
-          transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 160, damping: 22 }}
+          transition={reduce ? { duration: 0 } : SPRING.calm}
         >
           <img src={`${P}/${k}.jpg`} alt={tx(SHOTS[idx(k)].en, SHOTS[idx(k)].ka)} className="absolute inset-0 h-full w-full object-cover" />
           {/* the space kept free for the headline */}
@@ -231,7 +232,7 @@ function FormatSwitch() {
             className="absolute inset-x-[7%] rounded-[8px] border border-dashed border-white/80 bg-white/10 backdrop-blur-[1px] flex items-center justify-center"
             animate={{ top: fmt === '45' ? '6%' : '9%', height: fmt === '45' ? '22%' : '20%' }}
             initial={false}
-            transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 160, damping: 22 }}
+            transition={reduce ? { duration: 0 } : SPRING.calm}
           >
             <span className="rounded-full bg-white/90 px-3 py-1 text-[12px] text-[#0E4B48]">{tx('Room for the copy', 'ადგილი ტექსტისთვის')}</span>
           </motion.div>

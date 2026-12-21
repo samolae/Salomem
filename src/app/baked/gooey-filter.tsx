@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, LayoutGroup, m as motion, useReducedMotion } from 'motion/react';
 import { X } from 'lucide-react';
+import { SPRING } from '../lib/motion';
 
 /*
  * The case filter as ink: a black pill holds the number of cases. Choosing a
@@ -25,7 +26,7 @@ export function GooeyFilter({ tags, value, onChange, label, count, unit, allLabe
   allLabel: string;
 }) {
   const reduce = useReducedMotion();
-  const spring = reduce ? { duration: 0 } : { type: 'spring' as const, stiffness: 420, damping: 32, mass: 0.8 };
+  const spring = reduce ? { duration: 0 } : SPRING.snap;
   // the chip being pulled out: it stretches away from the pill before the filter clears
   const [leaving, setLeaving] = useState<string | null>(null);
   const timer = useRef<number | undefined>(undefined);

@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { createPortal } from 'react-dom';
 import { AnimatePresence, m as motion } from 'motion/react';
 import { ArrowUpRight, X } from 'lucide-react';
+import { SPRING } from '../lib/motion';
 
 /* Booking a call: Salome's Cal.com page, opened over the site */
 export const CAL_URL = 'https://cal.com/salome-mosiava-dbfaf4/30min';
@@ -33,7 +34,7 @@ function BookingModal({ onClose }: { onClose: () => void }) {
       <div className="absolute inset-0 bg-white/80 backdrop-blur-xl" />
       <motion.div
         initial={{ y: 16, scale: 0.98 }} animate={{ y: 0, scale: 1 }} exit={{ y: 10, scale: 0.98 }}
-        transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+        transition={SPRING.snap}
         onClick={(e) => e.stopPropagation()}
         className="relative w-full max-w-[1020px] h-[min(760px,92svh)] rounded-xl bg-white shadow-[0_30px_90px_rgba(0,0,0,0.18)] border border-[#ececec] overflow-hidden flex flex-col"
       >

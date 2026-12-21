@@ -3,6 +3,7 @@ import { m as motion, useReducedMotion } from 'motion/react';
 import { useI18n } from './i18n';
 import { BookButton } from './booking';
 import { T } from './ui';
+import { SPRING } from '../lib/motion';
 
 /** The name set edge to edge in a variable font whose weight breathes from
  *  hairline to black and back (3s, ease-in-out, alternating). The size is
@@ -94,7 +95,6 @@ function MeetGlyph({ size = 17 }: { size?: number }) {
 /* Hover motion follows the reference: the pill under the cursor rises and
    straightens, its neighbour leans in toward it on the same spring
    (about 0.4s to settle with a small overshoot). At rest both stay level. */
-const PILL_SPRING = { type: 'spring', stiffness: 420, damping: 18, mass: 0.9 } as const;
 
 export function LeaningPills({ className = '' }: { size?: 'sm' | 'md'; className?: string }) {
   const { tx } = useI18n();
@@ -113,7 +113,7 @@ export function LeaningPills({ className = '' }: { size?: 'sm' | 'md'; className
       className="inline-flex"
       style={{ transformOrigin: i === 0 ? '100% 100%' : '0% 100%', zIndex: hot === i ? 2 : 1, position: 'relative' }}
       animate={pose(i)}
-      transition={PILL_SPRING}
+      transition={SPRING.lively}
       onHoverStart={() => setHot(i)}
       onHoverEnd={() => setHot((h) => (h === i ? null : h))}
       onFocus={() => setHot(i)}

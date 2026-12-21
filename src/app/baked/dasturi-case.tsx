@@ -5,7 +5,8 @@ import { CaseHeroTarget, CaseLink } from '../components/case-transition';
 import { SEO } from '../components/seo';
 import { IMG } from '../lib/cld';
 import { BakedShell } from './shell';
-import { Caption, CtaLink, Lightbox, type LightboxItem } from './ui';
+import { Caption, CtaLink, Lightbox, TitlePart, type LightboxItem } from './ui';
+import { RevealLines } from '../components/case-motion';
 import { MoreCases } from './case-studies';
 import { CASES } from './cases';
 import { useI18n } from './i18n';
@@ -63,7 +64,7 @@ function Photo({ k, onOpen, sizes = FULL, cover }: { k: string; onOpen: (i: numb
         alt={tx(s.altEn, s.alt)}
         loading="lazy"
         decoding="async"
-        className={`block w-full transition-transform duration-700 group-hover:scale-[1.02] ${cover ? 'h-full object-cover' : 'h-auto'}`}
+        className={`block w-full zoom ${cover ? 'h-full object-cover' : 'h-auto'}`}
       />
     </button>
   );
@@ -108,7 +109,7 @@ function Chapter({ no, name, title, children, id }: { no: string; name: string; 
         <div className="lg:col-span-3 flex items-baseline gap-3 text-[13px]" style={{ color: GOLD }}>
           <span className="tabular-nums">{no}</span><span className="text-white/45">{name}</span>
         </div>
-        <h2 id={id} className={`lg:col-span-4 ${H2}`} style={{ fontFamily: SERIF, fontWeight: 300 }}>{title}</h2>
+        <RevealLines as="h2" className={`lg:col-span-4 ${H2}`} style={{ fontFamily: SERIF, fontWeight: 300 }}><span id={id}>{title}</span></RevealLines>
         <div className="lg:col-span-5 lg:pt-3"><Col className="!max-w-[460px]">{children}</Col></div>
       </div>
     </Wrap>
@@ -207,7 +208,7 @@ export function DasturiCase() {
             <Wrap className="pb-8 sm:pb-10">
               <div className="grid grid-cols-2 lg:grid-cols-12 gap-x-8 gap-y-5 pt-6 border-t border-white/10 text-[13px]">
                 <h1 className="col-span-2 lg:col-span-4 text-[20px] sm:text-[22px] leading-[1.25]" style={{ fontFamily: SERIF, fontWeight: 300 }}>
-                  {tx('Dasturi, a Georgian wine brand', 'დასტური, ქართული ღვინის ბრენდი')}
+                  <TitlePart delay={0.3}>{tx('Dasturi, a Georgian wine brand', 'დასტური, ქართული ღვინის ბრენდი')}</TitlePart>
                 </h1>
                 {facts.map(([k, v], i) => (
                   <div key={k} className={['lg:col-span-2', 'lg:col-span-1', 'lg:col-span-2', 'col-span-2 lg:col-span-3'][i]}>

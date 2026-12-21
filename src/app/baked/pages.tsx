@@ -172,7 +172,7 @@ export function UxUiContent() {
             <CaseLink to={c.to} cardId={`ux-${c.title.toLowerCase()}`} className="group block">
               <div className="relative overflow-hidden rounded-md p-[8%]" style={{ background: c.bg }}>
                 <img {...IMG.caseMain(c.img)} alt={`${c.title} interface`} loading={i < 2 ? 'eager' : 'lazy'} decoding="async"
-                  className="block w-full h-auto rounded-md shadow-[0_24px_60px_rgba(0,0,0,0.35)] transition-transform duration-700 ease-out group-hover:scale-[1.02]" />
+                  className="block w-full h-auto rounded-md shadow-[0_24px_60px_rgba(0,0,0,0.35)] zoom" />
               </div>
               <Caption title={c.title} sub={ka ? c.subKa : c.sub} tag={ka ? c.tagKa : c.tag} />
             </CaseLink>

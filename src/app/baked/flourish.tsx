@@ -423,7 +423,8 @@ export function SwingingBadge({ children }: { children?: ReactNode }) {
   }, []);
 
   return (
-    <section aria-label={tx('Salome Mosiava', 'სალომე მოსიავა')} className="relative overflow-hidden pt-0">
+    <section aria-label={tx('Salome Mosiava', 'სალომე მოსიავა')} className="relative z-[2] overflow-x-clip pt-0">
+      {/* only the sides are cut (no sideways scroll on a phone): downward the badge hangs in front of whatever comes next */}
       <div ref={stage} className="relative mt-16 h-[600px] sm:h-[660px] select-none">
         <svg className="absolute inset-0 w-full h-full pointer-events-none overflow-visible" aria-hidden style={{ maskImage: 'linear-gradient(to bottom, transparent 0, #000 140px)', WebkitMaskImage: 'linear-gradient(to bottom, transparent 0, #000 140px)' }}>
           <defs>

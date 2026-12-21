@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { useI18n } from './i18n';
 import { WA_URL, WhatsAppGlyph } from './flourish';
 
@@ -71,13 +71,14 @@ function outline(z: Size, w: number, lag: number) {
 
 export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
   const { tx } = useI18n();
-  // drawn only in the browser: where it stands depends on the screen and on the visitor
-  const [on, setOn] = useState(false);
+  // drawn only in the browser: where it stands depends on the screen and on the visitor.
+  // On every page after the first it is there from the start, so it does not blink as one page turns into the next
+  const [on, setOn] = useState(arrived);
   useEffect(() => { setOn(true); }, []);
   const box = useRef<HTMLDivElement>(null);
   const link = useRef<HTMLAnchorElement>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = box.current, a = link.current, w0 = el?.querySelector<SVGTextElement>('[data-word]');
     if (!on || !el || !a || !w0) return;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -268,9 +269,9 @@ export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
     measure(); readEdge(); settle();
     y = n = goal;
     tone();
-    let t = 0;
+    let t = 0, turned: number[] = [];
     const show = () => { arrived = true; el.style.visibility = 'visible'; if (reduce) { w = z.w; draw(); } wake(); };
-    if (arrived) { w = z.w; el.style.visibility = 'visible'; draw(); }
+    if (arrived) { w = z.w; el.style.visibility = 'visible'; draw(); turned = [680, 1100, 1800].map((ms) => window.setTimeout(look, ms)); } // the page is still turning: what it stands on can be seen only when that is over
     else { draw(); t = window.setTimeout(show, 1400); }
 
     a.addEventListener('pointerdown', down);
@@ -285,7 +286,7 @@ export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize);
     return () => {
-      cancelAnimationFrame(raf); cancelAnimationFrame(tick); clearTimeout(t); clearTimeout(rest); ro.disconnect();
+      cancelAnimationFrame(raf); cancelAnimationFrame(tick); clearTimeout(t); clearTimeout(rest); turned.forEach(clearTimeout); ro.disconnect();
       document.documentElement.style.cursor = '';
       a.removeEventListener('pointerdown', down);
       window.removeEventListener('pointermove', move);
@@ -314,7 +315,8 @@ export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
   );
   return (
     <div ref={box} className="et pointer-events-none fixed right-0 top-0 z-[66] h-0 w-0" style={{ visibility: 'hidden' }}>
-      <svg className="absolute right-0 top-0 overflow-visible" width="1" height="1" viewBox="-1 0 1 1" aria-hidden>
+      {/* named for the page transitions: it stays where it is while a card grows into its page */}
+      <svg className="absolute right-0 top-[-90px]" width="220" height="180" viewBox="-220 -90 220 180" aria-hidden style={{ viewTransitionName: 'edge-tab' }}>
         <defs><clipPath id="et-page"><rect data-sheet="" className="et-sheet" x="-4000" y="0" width="4000" height="4000" /></clipPath></defs>
         <g className="et-under">{drop('#fff', '#111')}</g>
         <g className="et-page">{drop('#0d0d0d', '#fff')}</g>

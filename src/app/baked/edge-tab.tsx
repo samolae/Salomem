@@ -9,13 +9,17 @@ import { WA_URL, WhatsAppGlyph } from './flourish';
  *
  * The body follows the pointer exactly; its root on the edge follows the body
  * on a spring, so the drop is drawn out behind the movement and swings back
- * when it stops. The small arcs beside it are the hint that it moves.
+ * when it stops. The small arcs beside it say that it moves, and it can be
+ * taken by them too; only a click on the body itself opens WhatsApp.
  *
  * It is black on the white page and white on the black contact section, and
  * changes over exactly along the edge between the two as the page lifts off.
  * On the dark case studies, and over any dark block of a page, it is white too.
  * Whatever else stands at that side of the screen and is marked data-edge (the
  * round sticker, the dots of a case study) it makes room for, and comes back after.
+ *
+ * On the home page it waits inside the edge until the first section, which has
+ * its own WhatsApp button, has gone by. On every other page it is there at once.
  */
 
 type Size = { w: number; h: number; r: number; f: number; gap: number; icon: number };
@@ -70,13 +74,15 @@ function outline(z: Size, w: number, lag: number) {
 }
 
 export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
-  const { tx } = useI18n();
+  const { tx, bare } = useI18n();
+  const home0 = bare === '/';
   // drawn only in the browser: where it stands depends on the screen and on the visitor.
   // On every page after the first it is there from the start, so it does not blink as one page turns into the next
   const [on, setOn] = useState(arrived);
   useEffect(() => { setOn(true); }, []);
   const box = useRef<HTMLDivElement>(null);
   const link = useRef<HTMLAnchorElement>(null);
+  const grips = useRef<(HTMLSpanElement | null)[]>([]);
 
   useLayoutEffect(() => {
     const el = box.current, a = link.current, w0 = el?.querySelector<SVGTextElement>('[data-word]');
@@ -93,16 +99,16 @@ export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
     let z = DESK, lo = 0, hi = 0, wide = 0; // sizes, its range, and its width with the word out
     let home = 0, goal = 0; // where it was left, and the nearest place to that which is free
     let y = 0, vy = 0, n = 0, vn = 0, w = 0, vw = 0; // the body, its root, how far it stands out
-    let open = false, press = false, moved = false, pull = 0;
-    let gx = 0, gy = 0, from = 0, id = -1;
+    let open = false, press = false, moved = false, pull = 0, away = false;
+    let gx = 0, gy = 0, from = 0, id = -1, held: Element = a;
     let raf = 0, prev = 0, edge = 1e6, shownSplit = false;
 
     const measure = () => {
       z = small.matches ? PHONE : DESK;
       const vh = document.documentElement.clientHeight;
-      // clear of the menu at the top; at the bottom of the dock on a phone, of the round sticker on a desktop
+      // clear of the menu at the top, and of the dock at the bottom of a phone
       lo = small.matches ? 92 : 128;
-      hi = Math.max(lo + 40, vh - (small.matches ? 158 : 216));
+      hi = Math.max(lo + 40, vh - (small.matches ? 158 : 104));
       wide = z.w / 2 + z.icon / 2 + 9 + w0.getComputedTextLength() + 21;
       home = lo + (hi - lo) * readPlace();
     };
@@ -163,7 +169,29 @@ export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
     };
 
     const still = () => Math.abs(goal - y) + Math.abs(n - y) + Math.abs(target() - w) < 0.15 && Math.abs(vy) + Math.abs(vn) + Math.abs(vw) < 3;
-    const target = () => (open && !moved ? wide : z.w + pull) - (press && !moved ? 4 : 0);
+    const target = () => (away ? 0 : (open && !moved ? wide : z.w + pull) - (press && !moved ? 4 : 0));
+    /** the first section of the home page is still on screen */
+    const first = () => home0 && window.scrollY < window.innerHeight * 0.8;
+    const hide = (v: boolean) => {
+      if (v === away) return;
+      away = v;
+      // out of reach of the pointer and the keyboard while it is in
+      a.style.pointerEvents = v ? 'none' : '';
+      a.tabIndex = v ? -1 : 0;
+      if (v) { open = false; el.toggleAttribute('data-open', false); }
+      el.toggleAttribute('data-away', v);
+      if (!v) nudge();
+      wake();
+    };
+    /** as it comes out it rocks once along the edge, both arcs showing: this is something that can be moved */
+    let hint = 0;
+    const nudge = () => {
+      if (reduce) return;
+      vy = 620;
+      el.toggleAttribute('data-hint', true);
+      clearTimeout(hint);
+      hint = window.setTimeout(() => el.toggleAttribute('data-hint', false), 1300);
+    };
 
     const frame = (now: number) => {
       raf = 0;
@@ -189,7 +217,7 @@ export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
     let lastY = 0, lastT = 0, speed = 0;
     const down = (e: PointerEvent) => {
       if (e.button) return;
-      press = true; moved = false; id = e.pointerId; gx = e.clientX; gy = e.clientY; from = y; pull = 0;
+      press = true; moved = false; id = e.pointerId; held = e.currentTarget as Element; gx = e.clientX; gy = e.clientY; from = y; pull = 0;
       lastY = e.clientY; lastT = e.timeStamp; speed = 0;
       wake();
     };
@@ -199,7 +227,7 @@ export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
       if (!moved) {
         if (Math.hypot(dx, dy) < SLOP) return;
         moved = true; from = y; gy = e.clientY;
-        try { a.setPointerCapture(id); } catch { /* the pointer is already gone */ }
+        try { held.setPointerCapture(id); } catch { /* the pointer is already gone */ }
         el.toggleAttribute('data-drag', true);
         document.documentElement.style.cursor = 'grabbing';
         return wake();
@@ -222,7 +250,7 @@ export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
         window.addEventListener('click', swallow, { capture: true, once: true });
         window.setTimeout(() => window.removeEventListener('click', swallow, { capture: true }), 60);
         vy = e.timeStamp - lastT < 80 ? speed : 0;
-        home = clamp(y + vy * 0.09, lo, hi); // it glides on a little
+        home = clamp(y + clamp(vy * 0.05, -28, 28), lo, hi); // it glides on a little, and stays about where it was let go
         keepPlace((home - lo) / (hi - lo));
         settle(); tone();
         moved = false;
@@ -251,7 +279,7 @@ export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
     let tick = 0, rest = 0, toned = 0;
     const look = () => {
       const was = edge, at = goal, now = performance.now();
-      readEdge(); settle();
+      readEdge(); settle(); hide(first());
       if (now - toned > 90) { toned = now; tone(); }
       if (Math.min(was, edge) < y + 200) draw();
       if (goal !== at) wake();
@@ -270,11 +298,13 @@ export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
     y = n = goal;
     tone();
     let t = 0, turned: number[] = [];
-    const show = () => { arrived = true; el.style.visibility = 'visible'; if (reduce) { w = z.w; draw(); } wake(); };
-    if (arrived) { w = z.w; el.style.visibility = 'visible'; draw(); turned = [680, 1100, 1800].map((ms) => window.setTimeout(look, ms)); } // the page is still turning: what it stands on can be seen only when that is over
+    const show = () => { arrived = true; el.style.visibility = 'visible'; if (reduce) { w = target(); draw(); } if (!away) nudge(); wake(); };
+    hide(first());
+    if (arrived) { w = target(); el.style.visibility = 'visible'; draw(); turned = [680, 1100, 1800].map((ms) => window.setTimeout(look, ms)); } // the page is still turning: what it stands on can be seen only when that is over
     else { draw(); t = window.setTimeout(show, 1400); }
 
-    a.addEventListener('pointerdown', down);
+    const holds = [a, ...grips.current.filter((s): s is HTMLSpanElement => !!s)];
+    holds.forEach((s) => s.addEventListener('pointerdown', down as EventListener));
     window.addEventListener('pointermove', move, { passive: true });
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', lost);
@@ -288,7 +318,8 @@ export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
     return () => {
       cancelAnimationFrame(raf); cancelAnimationFrame(tick); clearTimeout(t); clearTimeout(rest); turned.forEach(clearTimeout); ro.disconnect();
       document.documentElement.style.cursor = '';
-      a.removeEventListener('pointerdown', down);
+      clearTimeout(hint);
+      holds.forEach((s) => s.removeEventListener('pointerdown', down as EventListener));
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', lost);
@@ -300,7 +331,7 @@ export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
     };
-  }, [on, page]);
+  }, [on, page, home0]);
 
   if (!on) return null;
   const label = tx("Let's chat", 'მომწერე');
@@ -321,6 +352,9 @@ export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
         <g className="et-under">{drop('#fff', '#111')}</g>
         <g className="et-page">{drop('#0d0d0d', '#fff')}</g>
       </svg>
+      {/* the arcs and the root of the drop, to take it by */}
+      <span ref={(s) => { grips.current[0] = s; }} className="et-grip et-grip-up pointer-events-auto absolute right-0 block touch-none" aria-hidden />
+      <span ref={(s) => { grips.current[1] = s; }} className="et-grip et-grip-down pointer-events-auto absolute right-0 block touch-none" aria-hidden />
       <a
         ref={link}
         href={WA_URL}
@@ -331,8 +365,12 @@ export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
         className="et-link pointer-events-auto absolute right-0 block touch-none outline-none"
       />
       <style dangerouslySetInnerHTML={{ __html: `
-        .et-link { height: 64px; top: -32px; cursor: pointer; -webkit-user-drag: none; -webkit-tap-highlight-color: transparent; }
-        .et[data-drag] .et-link { cursor: grabbing; }
+        .et-link, .et-grip { cursor: grab; }
+        .et-link { height: 64px; top: -32px; -webkit-user-drag: none; -webkit-tap-highlight-color: transparent; }
+        .et[data-drag] :is(.et-link, .et-grip) { cursor: grabbing; }
+        .et[data-away] .et-grip { display: none; }
+        .et-grip-up { width: 30px; height: 36px; top: -68px; }
+        .et-grip-down { width: 50px; height: 42px; top: 32px; }
         .et-link:focus-visible { outline: none !important; box-shadow: none !important; }
         .et-page { transition: opacity .25s ease; }
         .et[data-light] .et-page { opacity: 0; }
@@ -343,11 +381,14 @@ export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
         .et-sheet { rx: 28px; }
         .et-arc { transition: opacity .25s ease, translate .35s cubic-bezier(.22,1,.36,1); }
         .et-up { opacity: 0; translate: 0 8px; }
-        .et[data-open] .et-up, .et[data-drag] .et-up { opacity: 1; translate: 0 0; }
+        .et:is([data-open], [data-drag], [data-hint]) .et-up, .et:has(.et-grip:hover) .et-up { opacity: 1; translate: 0 0; }
+        .et[data-away] .et-arc { opacity: 0 !important; }
         .et:has(.et-link:focus-visible) .et-page > [data-body], .et:has(.et-link:focus-visible) .et-under > [data-body] { stroke: #ff4306; stroke-width: 2.5; }
         @media (min-width: 640px) { .et-sheet { rx: 44px; } }
         @media (max-width: 639px) {
           .et-link { height: 56px; top: -28px; }
+          .et-grip-up { width: 24px; height: 28px; top: -56px; }
+          .et-grip-down { width: 44px; height: 36px; top: 28px; }
         }
         @media (prefers-reduced-motion: reduce) { .et-arc, .et-page, .et-icon { transition: none; } }
       ` }} />

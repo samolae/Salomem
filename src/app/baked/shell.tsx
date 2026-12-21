@@ -17,6 +17,10 @@ import { SPRING } from '../lib/motion';
 const PauseCtx = createContext<{ paused: boolean }>({ paused: false });
 export const useMotionPause = () => useContext(PauseCtx);
 
+/* Put away for now, at Salome's wish: the WhatsApp tab on the edge does their job. true brings each one back. */
+const STICKER = false; // the round "lets_work_together" sticker at the bottom right
+const END_CTA = false; // the "Let's chat" and "Book a call" pair that comes up at the end of a page
+
 const NAV = [
   { label: 'work', ka: 'ნამუშევრები', to: '/work' },
   { label: 'services', ka: 'სერვისები', to: '/services' },
@@ -424,13 +428,13 @@ export function BakedShell({ children }: { children: ReactNode }) {
           <SwingingBadge />
           {/* room at the end so the phone dock never sits on the last captions */}
           <div className="h-28 sm:h-16" />
-          <ContactSticker />
+          {STICKER && <ContactSticker />}
         </div>
         {reveal && <div aria-hidden style={{ height: footH }} />}
         <div className={reveal ? 'fixed inset-x-0 bottom-0 z-0' : ''}>
           <Footer footRef={footRef} />
         </div>
-        <FloatingCta />
+        {END_CTA && <FloatingCta />}
         <EdgeTab page={pageRef} />
         <MobileDock />
         <BackToTop />

@@ -2,7 +2,8 @@ import { useEffect, useRef } from 'react';
 import { useMotionPause } from './shell';
 
 /*
- * Winter: a deep layer of snow over the home drum, with snow still falling.
+ * Winter: a thin layer of snow over the home drum, the work showing through
+ * it, with snow still falling.
  * The pointer plows through it: the path clears down to the work underneath
  * and the snow it moves piles up along the edges.
  *
@@ -21,8 +22,8 @@ import { useMotionPause } from './shell';
  * flakes are a second canvas of soft sprites in three depths. Neither canvas
  * takes pointer events: the drum, its tiles and buttons work as before.
  * A third canvas holds the frost on the glass around the edges.
- * "Pause motion" and reduced motion stop the falling snow, and with it the
- * covering; the plow still works. Everything stops after SNOW_UNTIL.
+ * Reduced motion stops the falling snow, and with it the covering; the plow
+ * still works. Everything stops after SNOW_UNTIL.
  *
  * A touch screen has nothing to plow with: a finger moving up or down scrolls
  * the page and the browser takes the gesture away, so a layer there could only
@@ -37,8 +38,10 @@ const CELL = 3; // css px per grid cell
 const BRUSH = 40; // plow radius, css px
 const CORE = 0.72; // the part of it that clears to the glass in one pass
 const RIM = 1.5; // the moved snow piles up out to this many radii
-const ALPHA = 0.97; // how much of the drum the full layer hides
-const SNOWFALL = 1 / 220; // depth the falling snow lays down per second (the full layer is about 1, half of it hides the drum)
+const FILM = 0.66; // how much of the drum the resting layer hides: thin enough to see the work under it
+const UNEVEN = 0.6; // how much more it hides where it lies a little deeper, and less where shallower
+const HEAP = 0.95; // and where the plow has piled it up
+const SNOWFALL = 1 / 220; // depth the falling snow lays down per second (the resting layer is about 1)
 const SINK_S = 90; // time constant of piles sinking back
 const BAND = 24; // rows of cells the falling snow is laid on in one frame
 
@@ -459,13 +462,14 @@ export function SnowLayer({ ready }: { ready: () => Promise<unknown> }) {
             const gx = (H[i + xc] - H[i - xa]) * 0.6 + (H[i + xd] - H[i - xb]) * 0.2;
             const gy = (H[i + yc] - H[i - ya]) * 0.6 + (H[i + yd] - H[i - yb]) * 0.2;
             const lit = Math.tanh((gx * 0.55 + gy * 0.83) * -3); // > 0 faces the light, soft at the ends
-            const cover = Math.min(1, Math.max(0, h / 0.5));
-            const a = cover * cover * (3 - 2 * cover) * (ALPHA + Math.min(0.07, Math.max(0, h - 1) * 0.12)) * (1 - 0.3 * B[i]);
-            const glow = Math.max(0, lit) * 9, shadow = Math.max(0, -lit);
+            const cover = Math.min(1, Math.max(0, h / 0.5)), heap = Math.min(1, Math.max(0, (h - 1.35) / 0.7));
+            const thin = Math.min(HEAP, Math.max(0.12, FILM + UNEVEN * (h - 1)));
+            const a = cover * cover * (3 - 2 * cover) * (thin + (HEAP - thin) * heap * heap * (3 - 2 * heap)) * (1 - 0.3 * B[i]);
+            const glow = Math.max(0, lit) * 9, shadow = Math.max(0, -lit); // the shade is deep, or a see-through layer would lose its lumps
             const k = i * 4;
-            d[k] = Math.min(255, 238 + glow * 1.6 - shadow * 34);
-            d[k + 1] = Math.min(255, 242 + glow * 1.4 - shadow * 27);
-            d[k + 2] = Math.min(255, 249 + glow - shadow * 12);
+            d[k] = Math.min(255, 238 + glow * 1.6 - shadow * 48);
+            d[k + 1] = Math.min(255, 242 + glow * 1.4 - shadow * 38);
+            d[k + 2] = Math.min(255, 249 + glow - shadow * 17);
             d[k + 3] = Math.max(0, Math.min(255, a * 255));
           }
         }

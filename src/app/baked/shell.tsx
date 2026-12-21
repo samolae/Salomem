@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { AnimatePresence, m as motion, useReducedMotion } from 'motion/react';
-import { ArrowUp, ArrowUpRight, ChevronLeft, ChevronRight, Copy, Globe, Instagram, Linkedin, MessageSquare, Pause, Play, House, FolderOpen, Sparkles, Mail, X } from 'lucide-react';
+import { ArrowUp, ArrowUpRight, ChevronLeft, ChevronRight, Copy, Globe, Instagram, Linkedin, MessageSquare, House, FolderOpen, Sparkles, Mail, X } from 'lucide-react';
 import { useRef } from 'react';
 import { T, pillCls, darkPillCls } from './ui';
 import { EMAIL } from './content';
@@ -10,20 +10,9 @@ import { BookingProvider } from './booking';
 import { LeaningPills, SwingingBadge } from './flourish';
 import { ContactSticker } from './contact-sticker';
 
-/* ── Shared "pause motion" switch ─────────────────────────────────── */
-const PauseCtx = createContext<{ paused: boolean; toggle: () => void }>({ paused: false, toggle: () => {} });
+/* ── Reduced motion, for everything on the page that moves by itself ── */
+const PauseCtx = createContext<{ paused: boolean }>({ paused: false });
 export const useMotionPause = () => useContext(PauseCtx);
-
-export function PauseButton({ className = '' }: { className?: string }) {
-  const { paused, toggle } = useMotionPause();
-  const { tx } = useI18n();
-  return (
-    <button type="button" onClick={toggle} aria-pressed={paused} className={`${pillCls()} ${className}`}>
-      {paused ? <Play size={13} /> : <Pause size={13} />}
-      {paused ? tx('Play motion', 'მოძრაობის ჩართვა') : tx('Pause motion', 'მოძრაობის შეჩერება')}
-    </button>
-  );
-}
 
 const NAV = [
   { label: 'work', ka: 'ნამუშევრები', to: '/work' },
@@ -419,7 +408,7 @@ export function BakedShell({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <PauseCtx.Provider value={{ paused, toggle: () => setPaused((p) => !p) }}>
+    <PauseCtx.Provider value={{ paused }}>
       <BookingProvider>
       <div lang={lang} className="baked min-h-screen bg-white text-[#111] antialiased" style={{ fontFamily: T.font, colorScheme: 'light' }}>
         <TopNav />

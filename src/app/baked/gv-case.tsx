@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { ArrowLeft, ArrowUpRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
 import { CaseHeroTarget } from '../components/case-transition';
 import { SEO } from '../components/seo';
@@ -202,8 +202,8 @@ function Campaign({ items, onOpen }: { items: Media[]; onOpen: (i: number) => vo
       <div className="mt-6 flex items-center justify-between border-t pt-5" style={{ borderColor: 'rgba(255,255,255,0.18)' }}>
         <span className="text-[11px] uppercase tracking-[0.14em] opacity-70" style={{ fontFamily: TITLE, fontWeight: 500 }}>{tx('The campaign', 'კამპანია')}</span>
         <div className="flex gap-2">
-          <button type="button" onClick={() => step(-1)} aria-label={tx('Previous', 'წინა')} className="grid h-11 w-11 place-items-center rounded-full border border-white/40 hover:bg-white/10">←</button>
-          <button type="button" onClick={() => step(1)} aria-label={tx('Next', 'შემდეგი')} className="grid h-11 w-11 place-items-center rounded-full bg-white hover:bg-white/90" style={{ color: B.emerald }}>→</button>
+          <button type="button" onClick={() => step(-1)} aria-label={tx('Previous', 'წინა')} className="grid h-11 w-11 place-items-center rounded-full border border-white/40 hover:bg-white/10"><ArrowLeft size={18} strokeWidth={1.75} /></button>
+          <button type="button" onClick={() => step(1)} aria-label={tx('Next', 'შემდეგი')} className="grid h-11 w-11 place-items-center rounded-full bg-white hover:bg-white/90" style={{ color: B.emerald }}><ArrowRight size={18} strokeWidth={1.75} /></button>
         </div>
         <span className="w-[90px]" />
       </div>

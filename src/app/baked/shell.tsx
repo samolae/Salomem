@@ -10,6 +10,7 @@ import { BookingProvider } from './booking';
 import { LeaningPills, SwingingBadge } from './flourish';
 import { ContactSticker } from './contact-sticker';
 import { EdgeTab } from './edge-tab';
+import { OutArrow } from '../components/arrows';
 
 /* ── Reduced motion, for everything on the page that moves by itself ── */
 const PauseCtx = createContext<{ paused: boolean }>({ paused: false });
@@ -346,14 +347,14 @@ function Footer({ footRef }: { footRef?: React.Ref<HTMLElement> }) {
         <div>
           <div className="text-white/45 mb-3">{tx('Elsewhere', 'სხვაგან')}</div>
           <ul className="space-y-1.5">
-            {ext.map((x) => <li key={x.l}><a href={x.href} target="_blank" rel="noopener noreferrer" className="text-white hover:text-[#ff4306] transition-colors">{x.l} ↗</a></li>)}
+            {ext.map((x) => <li key={x.l}><a href={x.href} target="_blank" rel="noopener noreferrer" className="text-white hover:text-[#ff4306] transition-colors">{x.l}<OutArrow className="ml-[0.4em]" /></a></li>)}
           </ul>
         </div>
         <div>
           <div className="text-white/45 mb-3">{tx('My brand', 'ჩემი ბრენდი')}</div>
           <a href="https://www.instagram.com/areuli.design/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-white hover:text-[#ff4306] transition-colors">
             <img src="/favicon-48.png" alt="" width="20" height="20" className="h-5 w-5 rounded" />
-            areuli.design ↗
+            <span>areuli.design<OutArrow className="ml-[0.4em]" /></span>
           </a>
         </div>
         <div className="col-span-2 sm:col-span-1 min-w-0">

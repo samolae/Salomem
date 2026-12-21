@@ -7,6 +7,8 @@
  * rel has no "noreferrer" on purpose: the client sees samole.ge in their
  * own analytics as the source of the visit.
  */
+import { OutArrow } from '../components/arrows';
+
 const SITES: Record<string, string> = {
   'Gagua Clinic': 'https://gaguaclinic.ge',
   'გაგუას კლინიკა': 'https://gaguaclinic.ge',
@@ -33,7 +35,7 @@ export function ClientName({ name, className }: { name: string; className?: stri
     <a href={href} target="_blank" rel="noopener" className={`group ${className ?? ''}`}>
       {/* underline on the name only, so the arrow sits clear of it */}
       <span className="underline decoration-1 underline-offset-[3px] decoration-current/30 group-hover:decoration-current transition-colors">{name}</span>
-      <span aria-hidden="true" className="ml-0.5 text-[0.85em]">↗</span>
+      <OutArrow className="ml-[0.3em]" />
       <span className="sr-only"> (opens the {name} website)</span>
     </a>
   );

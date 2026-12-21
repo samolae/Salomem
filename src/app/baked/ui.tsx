@@ -7,6 +7,7 @@ import { IMG } from '../lib/cld';
 import { LeaningPills } from './flourish';
 import { useI18n } from './i18n';
 import { enhance } from '../media';
+import { OutArrow } from '../components/arrows';
 
 /* ── Tokens ───────────────────────────────────────────────────────── */
 export const T = {
@@ -305,8 +306,8 @@ export function AreuliBlock({ compact = false }: { compact?: boolean }) {
         <p className={`${compact ? 'mt-3 text-[14px]' : 'mt-5 text-[16px]'} leading-[1.5] text-white/70 max-w-[380px]`}>
           {tx('Brand identities. Digital design. Visual experiments.', 'ბრენდის იდენტობები. ციფრული დიზაინი. ვიზუალური ექსპერიმენტები.')}
         </p>
-        <span className={`${compact ? 'mt-4' : 'mt-8'} inline-flex w-fit items-center gap-2 h-11 px-5 rounded-full bg-[#d93905] text-white text-[15px] transition-colors group-hover:bg-[#c23304]`}>
-          {tx('Follow on Instagram', 'გამოიწერე Instagram-ზე')} ↗
+        <span className={`${compact ? 'mt-4' : 'mt-8'} inline-flex w-fit items-center gap-2 h-11 pl-5 pr-[18px] rounded-full bg-[#d93905] text-white text-[15px] leading-none transition-colors group-hover:bg-[#c23304]`}>
+          {tx('Follow on Instagram', 'გამოიწერე Instagram-ზე')} <OutArrow />
         </span>
       </div>
     </a>

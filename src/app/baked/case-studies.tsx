@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { BackArrow } from '../components/arrows';
 import { Eye } from 'lucide-react';
 import { CaseLink } from '../components/case-transition';
 import { CtaLink, PageIntro, Reveal, T } from './ui';
@@ -421,7 +422,7 @@ export function MoreCases({ current }: { current: string }) {
       <div className="px-0.5 pb-3 flex items-baseline justify-between gap-4">
         <h2 id="next" className="text-[14px] text-[#6e6e6e]">{tx('Next project', 'შემდეგი პროექტი')}</h2>
         <Link to={to('/work')} viewTransition className="group inline-flex items-center gap-1.5 text-[14px] text-[#111] hover:text-[#ff4306] transition-colors">
-          <span aria-hidden className="transition-transform group-hover:-translate-x-0.5">←</span>{tx('Back to work', 'ყველა ნამუშევარი')}
+          <BackArrow className="transition-transform group-hover:-translate-x-0.5" />{tx('Back to work', 'ყველა ნამუშევარი')}
         </Link>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-x-1.5 gap-y-10 items-start">

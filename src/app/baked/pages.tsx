@@ -5,6 +5,7 @@ import { CaseLink } from '../components/case-transition';
 import { IMG } from '../lib/cld';
 import { track } from '../lib/analytics';
 import { AreuliBlock, Caption, CtaLink, FadeImg, Lightbox, PageIntro, Reveal, T, pillCls, darkPillCls, type LightboxItem } from './ui';
+import { OutArrow } from '../components/arrows';
 import { useMotionPause } from './shell';
 import { adsBrands, motionReels, screenAurumMainHQ, schenkerSendung, unispaceLogin } from './data';
 import { contactLabelsKa, contactLinks, formOptions, formOptionsKa, processSteps, processStepsKa, reelLabelsKa, services, servicesKa, stats, statsKa, EMAIL } from './content';
@@ -371,7 +372,7 @@ export function ContactContent() {
                     {copied === c.label ? <Check size={13} /> : <Copy size={13} />}
                     {copied === c.label ? tx('copied', 'დაკოპირდა') : tx('copy', 'კოპირება')}
                   </button>
-                ) : <span className="text-[#9a9a9a]" aria-hidden>↗</span>}
+                ) : <span className="pr-1 text-[15px] leading-none text-[#9a9a9a]"><OutArrow /></span>}
               </li>
             ))}
           </ul>

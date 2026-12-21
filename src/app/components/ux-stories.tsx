@@ -6,6 +6,7 @@ import {
   MapPin, Clock, TrendingUp, FileCheck, Smartphone, Mail,
   ChevronRight, Fingerprint, BadgeCheck, Ban, Globe, Store,
 } from 'lucide-react';
+import { BackArrow, NextArrow } from './arrows';
 import { useTheme } from './theme-provider';
 import { FadeIn, GlowCard, StaggerChildren, StaggerItem } from './animated-helpers';
 
@@ -240,7 +241,7 @@ export function UXStories() {
               : isDark ? 'bg-white/[0.04] text-[#9295A6] hover:bg-white/[0.08]' : 'bg-zinc-100 text-zinc-500 hover:bg-zinc-200'
           }`}
         >
-          <span aria-hidden="true">←</span> Previous
+          <BackArrow className="mr-[0.5em]" />Previous
         </button>
         <span className={`text-[10px] ${mt}`} aria-live="polite">{activeStory + 1} / {stories.length}</span>
         <button
@@ -252,7 +253,7 @@ export function UXStories() {
               : 'bg-[#D59A04]/10 text-[#D59A04] hover:bg-[#D59A04]/20'
           }`}
         >
-          Next <span aria-hidden="true">→</span>
+          Next<NextArrow className="ml-[0.5em]" />
         </button>
       </div>
 

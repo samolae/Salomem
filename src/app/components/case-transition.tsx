@@ -43,10 +43,12 @@ export function CaseLink({
   const named = transitioning && sourceCard === cardId;
 
   // Coming back, the home page starts at the top. Morph into the card only
-  // if it will be on screen; otherwise the page just crossfades.
+  // if it will be on screen; otherwise the page just crossfades. Going in, the
+  // card was just clicked, so it is on screen however far down the page it is.
+  const clicked = useRef(false);
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el || !named) return;
+    if (!el || !named || clicked.current) return;
     const top = el.getBoundingClientRect().top + window.scrollY;
     if (top > window.innerHeight * 0.9) el.style.viewTransitionName = 'none';
   });
@@ -62,6 +64,7 @@ export function CaseLink({
       style={{ ...style, viewTransitionName: named ? caseTransitionName(to) : undefined }}
       onClick={(e) => {
         sourceCard = cardId;
+        clicked.current = true;
         warm();
         onClick?.(e);
       }}

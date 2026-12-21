@@ -140,7 +140,7 @@ function Row({ items, onOpen, className = '' }: { items: Media[]; onOpen: (i: nu
           <img src={m.small ?? m.src} srcSet={m.small && m.small !== m.src ? `${m.small} 1100w, ${m.src} ${m.w}w` : undefined}
             sizes={`(min-width: 1240px) ${Math.round((1180 * r) / total)}px, ${Math.round((100 * r) / total)}vw`}
             width={m.w} height={m.h} alt={tx(m.en, m.ka)} loading="lazy" decoding="async"
-            className="absolute inset-0 h-full w-full object-cover transition-transform duration-[900ms] ease-[cubic-bezier(.2,.7,.2,1)] group-hover:scale-[1.02]" />
+            className="absolute inset-0 h-full w-full object-cover zoom" />
         );
         return (
           <div key={m.key} className="min-w-0" style={{ flex: `${r} 1 0%` }}>
@@ -191,7 +191,7 @@ function Campaign({ items, onOpen }: { items: Media[]; onOpen: (i: number) => vo
             <button type="button" onClick={() => onOpen(STILLS.indexOf(m))} aria-label={`${tx(m.en, m.ka)}, ${tx('enlarge', 'გადიდება')}`}
               className="group block w-full overflow-hidden rounded-[14px] cursor-zoom-in shadow-[0_24px_50px_-28px_rgba(0,0,0,0.6)]" style={{ aspectRatio: `${m.w}/${m.h}` }}>
               <img src={m.small} srcSet={`${m.small} 1100w, ${m.src} ${m.w}w`} sizes="(min-width: 1024px) 340px, 70vw" alt={tx(m.en, m.ka)} loading="lazy" decoding="async"
-                className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]" />
+                className="h-full w-full object-cover zoom" />
             </button>
             <figcaption className="mt-3 text-[11px] uppercase tracking-[0.14em] opacity-70" style={{ fontFamily: TITLE, fontWeight: 500 }}>
               {String(i + 1).padStart(2, '0')} / {m.key.replace(/^sc-0\d-/, '').replace('connection', 'connect')}

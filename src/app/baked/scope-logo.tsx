@@ -17,7 +17,7 @@ export function ScopeLogo({ ink = '#fff', lens = LIME, dx = 0, dy = 0, className
 export function ScopeCover() {
   return (
     <div className="flex h-full items-center justify-center" style={{ background: INK }}>
-      <ScopeLogo className="w-[58%] h-auto transition-transform duration-700 ease-out group-hover:scale-[1.04]" />
+      <ScopeLogo className="w-[58%] h-auto zoom" />
     </div>
   );
 }

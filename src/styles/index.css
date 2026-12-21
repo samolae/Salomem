@@ -294,3 +294,23 @@ button:active:not(:disabled),
 @utility text-fluidpx-120-160 {
   font-size: clamp(7.5rem, 3.962rem + 15.09vw, 10rem);
 }
+
+/* A picture under the pointer: the same short, small zoom everywhere (lib/motion.ts) */
+.zoom { transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1); }
+.zoom-from-120 { transform: scale(1.2); }
+@media (hover: hover) {
+  .group:hover .zoom { transform: scale(1.03); }
+  .group:hover .zoom-from-120 { transform: scale(1.236); }
+}
+
+/* A title opens line by line, each part sliding up out of its own mask. Plain
+   CSS, so it starts with the page's first paint and nothing jumps when the
+   script takes over. The mask is padded for tall and hanging Georgian letters. */
+.title-part { display: inline-block; vertical-align: top; overflow: hidden; padding: 0.2em 0.06em 0.28em; margin: -0.2em -0.06em -0.28em; }
+.title-part > span { display: inline-block; animation: title-line 0.9s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0s) backwards; }
+@keyframes title-line { from { transform: translateY(115%) rotate(2deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .title-part > span { animation: none; }
+  .zoom, .group:hover .zoom { transition: none; transform: none; }
+  .zoom-from-120, .group:hover .zoom-from-120 { transform: scale(1.2); }
+}

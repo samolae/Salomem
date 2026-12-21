@@ -18,7 +18,7 @@ function Stage({ src, bg, alt, eager, pad = '7%' }: { src: string; bg: string; a
         alt={alt}
         loading={eager ? 'eager' : 'lazy'}
         decoding="async"
-        className="block w-full h-auto rounded-md shadow-[0_24px_60px_rgba(0,0,0,0.28)] transition-transform duration-700 ease-out group-hover:scale-[1.015]"
+        className="block w-full h-auto rounded-md shadow-[0_24px_60px_rgba(0,0,0,0.28)] zoom"
       />
     </div>
   );

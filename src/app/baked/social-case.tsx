@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { ArrowLeft, Bookmark, Heart, MessageCircle, Send } from 'lucide-react';
 import { SEO } from '../components/seo';
 import { cld } from '../lib/cld';
 import { BakedShell } from './shell';
-import { CtaLink, Reveal, T } from './ui';
+import { CtaLink, Reveal, T, TitlePart } from './ui';
 import { useI18n } from './i18n';
 import { MoreCases } from './case-studies';
 import { FactValue } from '../lib/client-links';
+import { CaseHeroTarget } from '../components/case-transition';
 
 /*
  * A social media case, told the way agencies tell them: title and tags, one
@@ -174,15 +175,18 @@ function Row({ items }: { items: Media[] }) {
 export function SocialCase({ d }: { d: SocialCaseData }) {
   const { tx } = useI18n();
   const c = d.cover;
+  const { pathname } = useLocation();
   return (
     <BakedShell>
       <SEO title={d.seo.title} description={d.seo.description} keywords={d.seo.keywords} type="article" />
+      <CaseHeroTarget path={pathname} />
       <article className="pt-14 sm:pt-[52px] text-[#111]">
         {/* title and tags */}
         <header className="px-5 sm:px-8 pt-10 sm:pt-16 pb-6 sm:pb-8">
           <span aria-hidden />
           <h1 className="mt-6 text-[40px] sm:text-[72px] leading-[0.95] tracking-[-0.02em]" style={{ fontFamily: T.display, fontWeight: 900 }}>
-            {d.brand}<span className="text-[#949494]">, {d.kind ? tx(d.kind.en, d.kind.ka) : tx('Social Media', 'სოციალური მედია')}</span>
+            <TitlePart delay={0.1}>{d.brand}<span className="text-[#949494]">,</span></TitlePart>{' '}
+            <TitlePart delay={0.2}><span className="text-[#949494]">{d.kind ? tx(d.kind.en, d.kind.ka) : tx('Social Media', 'სოციალური მედია')}</span></TitlePart>
           </h1>
           <ul className="mt-6 flex flex-wrap gap-1.5">
             {d.tags.map((t) => <li key={t.en} className="inline-flex items-center h-8 px-3.5 rounded-full border border-[#111]/80 text-[13px]">{tx(t.en, t.ka)}</li>)}

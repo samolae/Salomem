@@ -1,6 +1,7 @@
 /* ─── View transitions ───────────────────────────────────────────
    Route changes crossfade with a slight rise; a case card grows into
-   the case-study page (see components/case-transition.tsx). Browsers
+   the case-study page (see components/case-transition.tsx). Every
+   case is listed by name: a new one has to be added here too. Browsers
    without the View Transitions API navigate instantly, and reduced
    motion turns every transition into an instant swap.              */
 
@@ -14,14 +15,34 @@
 
   ::view-transition-group(case-aurum),
   ::view-transition-group(case-schenker),
-  ::view-transition-group(case-unispace) {
+  ::view-transition-group(case-unispace),
+  ::view-transition-group(case-gv-capital),
+  ::view-transition-group(case-fitmeal),
+  ::view-transition-group(case-dasturi),
+  ::view-transition-group(case-scope),
+  ::view-transition-group(case-zummo),
+  ::view-transition-group(case-gagua),
+  ::view-transition-group(case-mardi),
+  ::view-transition-group(case-carmall),
+  ::view-transition-group(case-gtcc),
+  ::view-transition-group(case-arena) {
     animation-duration: 0.62s;
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   ::view-transition-image-pair(case-aurum),
   ::view-transition-image-pair(case-schenker),
-  ::view-transition-image-pair(case-unispace) {
+  ::view-transition-image-pair(case-unispace),
+  ::view-transition-image-pair(case-gv-capital),
+  ::view-transition-image-pair(case-fitmeal),
+  ::view-transition-image-pair(case-dasturi),
+  ::view-transition-image-pair(case-scope),
+  ::view-transition-image-pair(case-zummo),
+  ::view-transition-image-pair(case-gagua),
+  ::view-transition-image-pair(case-mardi),
+  ::view-transition-image-pair(case-carmall),
+  ::view-transition-image-pair(case-gtcc),
+  ::view-transition-image-pair(case-arena) {
     isolation: isolate;
   }
 
@@ -29,9 +50,29 @@
   ::view-transition-old(case-aurum),
   ::view-transition-old(case-schenker),
   ::view-transition-old(case-unispace),
+  ::view-transition-old(case-gv-capital),
+  ::view-transition-old(case-fitmeal),
+  ::view-transition-old(case-dasturi),
+  ::view-transition-old(case-scope),
+  ::view-transition-old(case-zummo),
+  ::view-transition-old(case-gagua),
+  ::view-transition-old(case-mardi),
+  ::view-transition-old(case-carmall),
+  ::view-transition-old(case-gtcc),
+  ::view-transition-old(case-arena),
   ::view-transition-new(case-aurum),
   ::view-transition-new(case-schenker),
-  ::view-transition-new(case-unispace) {
+  ::view-transition-new(case-unispace),
+  ::view-transition-new(case-gv-capital),
+  ::view-transition-new(case-fitmeal),
+  ::view-transition-new(case-dasturi),
+  ::view-transition-new(case-scope),
+  ::view-transition-new(case-zummo),
+  ::view-transition-new(case-gagua),
+  ::view-transition-new(case-mardi),
+  ::view-transition-new(case-carmall),
+  ::view-transition-new(case-gtcc),
+  ::view-transition-new(case-arena) {
     width: 100%;
     height: 100%;
     object-fit: cover;
@@ -41,13 +82,33 @@
   /* The card stays solid while it grows, then dissolves into the page */
   ::view-transition-old(case-aurum),
   ::view-transition-old(case-schenker),
-  ::view-transition-old(case-unispace) {
+  ::view-transition-old(case-unispace),
+  ::view-transition-old(case-gv-capital),
+  ::view-transition-old(case-fitmeal),
+  ::view-transition-old(case-dasturi),
+  ::view-transition-old(case-scope),
+  ::view-transition-old(case-zummo),
+  ::view-transition-old(case-gagua),
+  ::view-transition-old(case-mardi),
+  ::view-transition-old(case-carmall),
+  ::view-transition-old(case-gtcc),
+  ::view-transition-old(case-arena) {
     animation: vt-card-out 0.62s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
   /* Coming back, the card resolves early while it shrinks into place */
   ::view-transition-new(case-aurum),
   ::view-transition-new(case-schenker),
-  ::view-transition-new(case-unispace) {
+  ::view-transition-new(case-unispace),
+  ::view-transition-new(case-gv-capital),
+  ::view-transition-new(case-fitmeal),
+  ::view-transition-new(case-dasturi),
+  ::view-transition-new(case-scope),
+  ::view-transition-new(case-zummo),
+  ::view-transition-new(case-gagua),
+  ::view-transition-new(case-mardi),
+  ::view-transition-new(case-carmall),
+  ::view-transition-new(case-gtcc),
+  ::view-transition-new(case-arena) {
     animation: vt-card-in 0.62s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 }

@@ -123,7 +123,7 @@ export function HomeRest() {
       <div className="grid grid-cols-2 gap-1.5 items-start">
         {['picnic-bowl', 'table-greek', 'blanket-eat', 'share'].map((k) => (
           <div key={k} className="relative overflow-hidden rounded-md bg-[#efe9dd] aspect-[1400/1738]">
-            <img src={`/cases/fitmeal/${k}-800.jpg`} alt="" width="800" height="993" loading="lazy" decoding="async" className="block w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.03]" />
+            <img src={`/cases/fitmeal/${k}-800.jpg`} alt="" width="800" height="993" loading="lazy" decoding="async" className="block w-full h-full object-cover zoom" />
           </div>
         ))}
       </div>
@@ -140,7 +140,7 @@ export function HomeRest() {
       <div className="overflow-hidden rounded-md bg-[#191A17]">
         <img src="/cases/dasturi/lineup-1000.jpg" srcSet="/cases/dasturi/lineup-1000.jpg 1000w, /cases/dasturi/lineup.jpg 2000w" sizes="(min-width: 768px) 50vw, 96vw"
           alt="Dasturi wine bottles, five varietals" width="2000" height="1324" loading="lazy" decoding="async"
-          className="block w-full h-auto transition-transform duration-700 ease-out group-hover:scale-[1.02]" />
+          className="block w-full h-auto zoom" />
       </div>
       <Caption title="Dasturi" sub={tx('Wine brand identity · logo, labels, packaging', 'ღვინის ბრენდის იდენტობა · ლოგო, ეტიკეტები, შეფუთვა')} tag={tx('Case study', 'ქეისი')} />
     </CaseLink>
@@ -149,7 +149,7 @@ export function HomeRest() {
   const right: ReactNode[] = [
     <Link key="ads" to={to('/work/social-media-ads')} className="group block">
       <div className="relative overflow-hidden rounded-md bg-[#f2f2f2]">
-        <FadeImg src={adsTerminal1} eager className="block w-full h-auto transition-transform duration-700 group-hover:scale-[1.02]" alt="Terminal social media ads" />
+        <FadeImg src={adsTerminal1} eager className="block w-full h-auto zoom" alt="Terminal social media ads" />
       </div>
       <Caption
         title={tx('Social Media Ads', 'სოც. მედიის რეკლამა')}
@@ -166,7 +166,7 @@ export function HomeRest() {
     </CaseLink>,
     <Link key="carmall" to={to('/work/social-media-ads')} className="group block">
       <div className="relative overflow-hidden rounded-md bg-[#f2f2f2]">
-        <FadeImg src={adsCarmall1} className="block w-full h-auto transition-transform duration-700 group-hover:scale-[1.02]" alt="Carmall ad" />
+        <FadeImg src={adsCarmall1} className="block w-full h-auto zoom" alt="Carmall ad" />
       </div>
       <Caption title={ka ? 'ქარმოლი' : 'Carmall'} sub={tx('Campaign visuals', 'კამპანიის ვიზუალები')} tag={adsTag} />
     </Link>,
@@ -200,7 +200,7 @@ export function HomeRest() {
     </div>,
     <Link key="gino" to={to('/work/social-media-ads')} className="group block">
       <div className="relative overflow-hidden rounded-md bg-[#f2f2f2]">
-        <FadeImg src={adsGino4} className="block w-full h-auto transition-transform duration-700 group-hover:scale-[1.02]" alt="Gino Aquapark ad" />
+        <FadeImg src={adsGino4} className="block w-full h-auto zoom" alt="Gino Aquapark ad" />
       </div>
       <Caption title={ka ? 'ჯინო აკვაპარკი' : 'Gino Aquapark'} sub={tx('Seasonal campaign', 'სეზონური კამპანია')} tag={adsTag} />
     </Link>,
@@ -255,7 +255,7 @@ export function HomeRest() {
           <Reveal>
             <Link to={to('/work/social-media-ads')} className="group block">
               <div className="relative aspect-[16/11] overflow-hidden rounded-md bg-[#111]">
-                <FadeImg src={adsTerminal1} className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]" alt={tx('Social media ads', 'სოც. მედიის რეკლამა')} />
+                <FadeImg src={adsTerminal1} className="absolute inset-0 h-full w-full object-cover zoom" alt={tx('Social media ads', 'სოც. მედიის რეკლამა')} />
               </div>
               <div className="mt-3 flex items-baseline justify-between gap-4 px-0.5">
                 <h3 className="text-[18px] leading-[1.1] text-[#111]" style={{ fontFamily: T.display, fontWeight: 900 }}>{tx('Social Media Ads', 'სოც. მედიის რეკლამა')}</h3>

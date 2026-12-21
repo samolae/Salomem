@@ -293,7 +293,7 @@ export const MomentsWall = ({ items, isDark, onOpen }: Props) => {
               decoding="async"
               draggable={false}
               onLoad={(e) => learn(v.src, e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)}
-              className={`block w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]`}
+              className={`block w-full h-full object-cover zoom`}
             />
           )}
           {/* Brand label on hover */}

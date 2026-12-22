@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
+import type { LucideIcon } from 'lucide-react';
 import { useI18n } from './i18n';
 
 /*
@@ -15,15 +16,19 @@ import { useI18n } from './i18n';
  * has. The prints lean a little after the pointer.
  */
 
-export type Folder = { id: string; to: string; label: string; en: string; ka: string; countEn: string; countKa: string; color: [string, string, string]; thumbs: string[] };
+/** back: its light and its dark; front: top, middle, bottom; deep: what is pressed into it */
+type Tone = { back: [string, string]; front: [string, string, string]; deep: string };
+export type Folder = { id: string; to: string; label: string; en: string; ka: string; countEn: string; countKa: string; icon: LucideIcon; tone: Tone; thumbs: string[] };
 
 /** per print: how far it comes out (of its own height), how far it leans, its place in the row, and its weight */
 const PRINTS = [
-  { up: 61, fan: -11, x: -25, gate: 0.36, k: 98, c: 12.6, late: 0.05 },
-  { up: 74, fan: 1.5, x: 0, gate: 0.18, k: 116, c: 13.6, late: 0 },
-  { up: 58, fan: 12, x: 25, gate: 0.54, k: 88, c: 11.8, late: 0.1 },
+  { up: 54, fan: -11, x: -25, gate: 0.36, k: 98, c: 12.6, late: 0.05 },
+  { up: 68, fan: 1.5, x: 0, gate: 0.18, k: 116, c: 13.6, late: 0 },
+  { up: 51, fan: 12, x: 25, gate: 0.54, k: 88, c: 11.8, late: 0.1 },
 ];
 const TIP = 33; // degrees the front tips
+const BACK = 'M0 17C0 10.9 4.9 6 11 6h27c5 0 7.9 1.4 11 4.5l1.6 1.6C52.9 14.3 55 15 58 15h51c6.1 0 11 4.9 11 11v63c0 6.1-4.9 11-11 11H11c-6.1 0-11-4.9-11-11z';
+const FRONT = 'M11 0h98c6.1 0 11 4.9 11 11v54c0 6.1-4.9 11-11 11H11C4.9 76 0 71.1 0 65V11C0 4.9 4.9 0 11 0z';
 
 const smooth = (a: number, b: number, v: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -31,7 +36,7 @@ const CSS = `
   .wf-in{clip-path:inset(-120% -60% 3.5% -60%)}
   .wf-card{transform-origin:50% 108%}
   .wf-front{transform-origin:50% 100%}
-  .wf-dim,.wf-mouth,.wf-floor{opacity:0}
+  .wf-dim{opacity:0}.wf-mouth{opacity:.45}.wf-floor{opacity:.5;transform:scale(.9,.7)}
   .wf[data-open] .wf-label{background:#2b6fe8;color:#fff}
   .wf:focus-visible .wf-label{outline:2px solid #111;outline-offset:2px}
 `;
@@ -40,7 +45,7 @@ const CSS = `
 export function Folders({ list }: { list: Folder[] }) {
   const [open, setOpen] = useState<string | null>(null);
   return (
-    <div className="flex justify-center gap-2 sm:gap-16 px-2 sm:px-8 pt-16 sm:pt-20 pb-8 sm:pb-10">
+    <div className="flex justify-center gap-3 sm:gap-16 px-2 sm:px-8 pt-16 sm:pt-20 pb-8 sm:pb-10">
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
       {list.map((f) => <FolderCard key={f.id} f={f} open={open === f.id} onOpen={setOpen} />)}
     </div>
@@ -50,6 +55,7 @@ export function Folders({ list }: { list: Folder[] }) {
 /** One folder: back with its tab, the prints, the dark of the pocket, and the front */
 function FolderCard({ f, open, onOpen }: { f: Folder; open: boolean; onOpen: (id: string | null) => void }) {
   const { tx, to } = useI18n();
+  const Icon = f.icon;
   const box = useRef<HTMLDivElement>(null);
   const move = useRef<{ open: (on: boolean) => void; lean: (x: number) => void } | null>(null);
 
@@ -68,10 +74,10 @@ function FolderCard({ f, open, onOpen }: { f: Folder; open: boolean; onOpen: (id
     const draw = () => {
       const t = Math.max(0, tip.x);
       front.style.transform = t > 0.001 ? `perspective(3.6em) rotateX(${(-TIP * t).toFixed(2)}deg)` : '';
-      dim.style.opacity = (0.09 * t).toFixed(3); // turned down, it gets less light from above
-      mouth.style.opacity = Math.min(1, t * 1.3).toFixed(3);
-      floor.style.opacity = (0.75 * t).toFixed(3);
-      floor.style.transform = `scale(${(0.86 + 0.14 * t).toFixed(3)}, ${(0.6 + 0.4 * t).toFixed(3)})`;
+      dim.style.opacity = (0.035 * t).toFixed(3); // turned down, it gets less light from above
+      mouth.style.opacity = Math.min(1, 0.45 + t * 0.7).toFixed(3);
+      floor.style.opacity = (0.5 + 0.4 * t).toFixed(3);
+      floor.style.transform = `scale(${(0.9 + 0.1 * t).toFixed(3)}, ${(0.7 + 0.3 * t).toFixed(3)})`;
       cards.forEach((c, i) => {
         const q = p[i], P = PRINTS[i];
         const free = smooth(0.3, 1, q.x); // clear of the pocket
@@ -156,14 +162,23 @@ function FolderCard({ f, open, onOpen }: { f: Folder; open: boolean; onOpen: (id
       aria-label={`${tx(f.en, f.ka)}, ${tx(f.countEn, f.countKa)}`}
     >
       {/* the font size is the folder's width: the front's depth is measured in it */}
-      <div ref={box} className="relative w-[64px] text-[64px] sm:w-[112px] sm:text-[112px] aspect-[6/5]">
+      <div ref={box} className="relative w-[92px] text-[92px] sm:w-[148px] sm:text-[148px] aspect-[6/5]">
         <div className="wf-floor pointer-events-none absolute inset-x-[-4%] bottom-[-9%] h-[17%]" style={{ background: 'radial-gradient(50% 50% at 50% 50%, rgba(40,24,10,0.34), rgba(40,24,10,0.12) 55%, transparent)' }} />
         <svg viewBox="0 0 120 100" className="absolute inset-0 w-full h-full" aria-hidden>
-          <path d="M8 8h34c3 0 5 1 7 3l6 6h57c4.4 0 8 3.6 8 8v67c0 4.4-3.6 8-8 8H8c-4.4 0-8-3.6-8-8V16c0-4.4 3.6-8 8-8z" fill={f.color[2]} />
+          <defs>
+            <linearGradient id={`b-${f.id}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor={f.tone.back[0]} />
+              <stop offset="0.45" stopColor={f.tone.back[1]} />
+            </linearGradient>
+          </defs>
+          <path d={BACK} fill={`url(#b-${f.id})`} />
+          <path d="M1 17C1 11 5 7 11 7h27c4.6 0 7.2 1.3 10.2 4.2l1.6 1.6C52.4 15.2 54.6 16 58 16h51c6 0 10 4 10 10" fill="none" stroke="#fff" strokeOpacity="0.38" strokeWidth="0.9" />
         </svg>
         <div className="wf-in absolute inset-0">
+          {/* a sheet that stays in: the edge of paper you see while the folder is shut */}
+          <div className="absolute inset-x-[8%] top-[18.5%] bottom-0 rounded-[3%] bg-gradient-to-b from-white to-[#e9e6e0] shadow-[0_-1px_2px_rgba(30,18,8,0.12)]" />
           {f.thumbs.map((src, i) => (
-            <div key={i} className="wf-card absolute left-1/2 top-[27.5%] w-[52%] aspect-[4/5] -ml-[26%] rounded-[4%] overflow-hidden bg-white p-[1.6%] shadow-[0_2px_4px_rgba(30,18,8,0.18),0_7px_16px_rgba(30,18,8,0.2)]" style={{ zIndex: i === 1 ? 2 : 1 }}>
+            <div key={i} className="wf-card absolute left-1/2 top-[22%] w-[52%] aspect-[4/5] -ml-[26%] rounded-[4%] overflow-hidden bg-white p-[1.6%] shadow-[0_2px_4px_rgba(30,18,8,0.18),0_7px_16px_rgba(30,18,8,0.2)]" style={{ zIndex: i === 1 ? 2 : 1 }}>
               <img src={src} alt="" loading="lazy" decoding="async" className="h-full w-full rounded-[3%] object-cover" />
             </div>
           ))}
@@ -173,13 +188,31 @@ function FolderCard({ f, open, onOpen }: { f: Folder; open: boolean; onOpen: (id
         <svg viewBox="0 0 120 76" className="wf-front absolute inset-x-0 bottom-0 w-full h-[76%]" style={{ zIndex: 3 }} aria-hidden>
           <defs>
             <linearGradient id={`g-${f.id}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor={f.color[0]} />
-              <stop offset="1" stopColor={f.color[1]} />
+              <stop offset="0" stopColor={f.tone.front[0]} />
+              <stop offset="0.5" stopColor={f.tone.front[1]} />
+              <stop offset="1" stopColor={f.tone.front[2]} />
+            </linearGradient>
+            {/* a soft light from the upper left */}
+            <radialGradient id={`l-${f.id}`} gradientUnits="userSpaceOnUse" cx="26" cy="-6" r="82">
+              <stop offset="0" stopColor="#fff" stopOpacity="0.42" />
+              <stop offset="0.55" stopColor="#fff" stopOpacity="0.08" />
+              <stop offset="1" stopColor="#fff" stopOpacity="0" />
+            </radialGradient>
+            {/* the thickness of the card: light on the upper edge, shade under the lower one */}
+            <linearGradient id={`e-${f.id}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#fff" stopOpacity="0.85" />
+              <stop offset="0.16" stopColor="#fff" stopOpacity="0.16" />
+              <stop offset="0.8" stopColor={f.tone.deep} stopOpacity="0" />
+              <stop offset="1" stopColor={f.tone.deep} stopOpacity="0.55" />
             </linearGradient>
           </defs>
-          <path d="M8 0h104c4.4 0 8 3.6 8 8v60c0 4.4-3.6 8-8 8H8c-4.4 0-8-3.6-8-8V8c0-4.4 3.6-8 8-8z" fill={`url(#g-${f.id})`} />
-          <path className="wf-dim" d="M8 0h104c4.4 0 8 3.6 8 8v60c0 4.4-3.6 8-8 8H8c-4.4 0-8-3.6-8-8V8c0-4.4 3.6-8 8-8z" fill={f.color[2]} />
-          <path d="M8 1.2h104" stroke="rgba(255,255,255,.55)" strokeWidth="1.4" strokeLinecap="round" />
+          <path d={FRONT} fill={`url(#g-${f.id})`} />
+          <path d={FRONT} fill={`url(#l-${f.id})`} />
+          {/* its sign, pressed into the card: the lit lower lip first, then the hollow */}
+          <Icon x={47.5} y={26.9} width={25} height={25} color="#fff" strokeWidth={2} opacity={0.5} />
+          <Icon x={47.5} y={26} width={25} height={25} color={f.tone.deep} strokeWidth={2} opacity={0.62} />
+          <path className="wf-dim" d={FRONT} fill={f.tone.deep} />
+          <path d="M11 .6h98c5.7 0 10.4 4.7 10.4 10.4v54c0 5.7-4.7 10.4-10.4 10.4H11C5.3 75.4.6 70.7.6 65V11C.6 5.3 5.3.6 11 .6z" fill="none" stroke={`url(#e-${f.id})`} strokeWidth="1.1" />
         </svg>
       </div>
       <div className="text-center leading-tight">

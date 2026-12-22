@@ -7,7 +7,7 @@ import { SEO } from '../components/seo';
 import { Parallax, RevealLines, Rise } from '../components/case-motion';
 import { IMG } from '../lib/cld';
 import { BakedShell } from './shell';
-import { Caption, CtaLink, Lightbox, type LightboxItem } from './ui';
+import { Caption, Lightbox, type LightboxItem } from './ui';
 import { CASES } from './cases';
 import { useI18n } from './i18n';
 import { MoreCases } from './case-studies';
@@ -434,7 +434,6 @@ export function FitmealCase() {
                 <span>{tx('A whole season of content,', 'მთელი სეზონის კონტენტი,')}</span>
                 <span className="text-[#0E4B48]/45">{tx('without a single shoot day.', 'ერთი გადაღების დღის გარეშე.')}</span>
               </RevealLines>
-              <div className="lg:col-span-3 lg:justify-self-end"><CtaLink /></div>
             </div>
           </Wrap>
         </div>

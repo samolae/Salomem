@@ -10,7 +10,7 @@ import { CaseLink } from '../components/case-transition';
 import { IMG } from '../lib/cld';
 import { motionRef } from '../lib/blur-up';
 import { useMotionPause } from './shell';
-import { AreuliBlock, Caption, CtaLink, FadeImg, LogoStrip, Reveal, T } from './ui';
+import { AreuliBlock, Caption, FadeImg, LogoStrip, Reveal, T } from './ui';
 import { clients, experiences, spotlights, spotlightsKa } from './content';
 
 import { StudyCard, StudyCover } from './case-studies';
@@ -231,8 +231,7 @@ export function HomeRest() {
               'ვმუშაობ ფინტექში, ლოჯისტიკაში, განათლებაში, რითეილში, ჯანდაცვასა და სტუმარმასპინძლობაში. Upwork-ზე Top-Rated Plus სტატუსით.',
             )}
           </p>
-          <div className="mt-9"><CtaLink /></div>
-          <div className="mt-5 flex items-center gap-2 text-[13px] text-[#444]">
+          <div className="mt-8 flex items-center gap-2 text-[13px] text-[#444]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#22c55e]" /> {tx('Available for new projects', 'ახალი პროექტებისთვის თავისუფალი ვარ')}
           </div>
         </Reveal>
@@ -313,7 +312,6 @@ export function HomeRest() {
             'თუ გინდა იდეები, რომლებიც ბიზნესისთვის ღირებულებად იქცევა, მოდი, ერთად შევქმნათ.',
           )}
         </p>
-        <div className="mt-8"><CtaLink /></div>
       </section>
     </>
   );

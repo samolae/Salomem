@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router';
 import { BackArrow } from '../components/arrows';
 import { Eye } from 'lucide-react';
 import { CaseLink } from '../components/case-transition';
-import { CtaLink, PageIntro, Reveal, T } from './ui';
+import { PageIntro, Reveal, T } from './ui';
 import { IMG, cld } from '../lib/cld';
 import { screenAurumMainHQ, schenkerSendung, unispaceLogin, adsCarmall1, adsCarmall2, adsCarmall3, adsMardi1, adsMardi2, adsMardi3, adsMardi4 } from './data';
 import { useI18n } from './i18n';
@@ -357,7 +357,6 @@ export function CaseStudiesContent({ initialTag }: { initialTag?: string }) {
         {tx('Product, branding and campaigns, each told as one story.', 'პროდუქტი, ბრენდინგი და კამპანიები, თითო ერთ ისტორიად.')}
       </PageIntro>
       <CaseGrid initialTag={initialTag} />
-      <div className="pt-16 flex justify-center"><CtaLink /></div>
     </>
   );
 }

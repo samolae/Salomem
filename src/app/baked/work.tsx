@@ -1,5 +1,5 @@
 import { cld } from '../lib/cld';
-import { CtaLink, PageIntro } from './ui';
+import { PageIntro } from './ui';
 import { Folders, type Folder } from './folder';
 import { adsBrands, adsMardi1, adsTerminal1, motionReels } from './data';
 import { useI18n } from './i18n';
@@ -47,7 +47,6 @@ export function WorkContent() {
       <section aria-labelledby="full" className="pt-16">
         <h2 id="full" className="px-2 pb-3 text-[14px] text-[#6e6e6e]">{tx('Case studies', 'ქეისები')}</h2>
         <CaseGrid />
-        <div className="pt-12 flex justify-center"><CtaLink /></div>
       </section>
     </>
   );

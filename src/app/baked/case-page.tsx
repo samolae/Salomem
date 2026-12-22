@@ -5,7 +5,7 @@ import { CaseHeroTarget, CaseLink } from '../components/case-transition';
 import { AurumSEO, SchenkerSEO, UnispaceSEO } from '../components/seo';
 import { IMG } from '../lib/cld';
 import { BakedShell } from './shell';
-import { Caption, CtaLink, Lightbox, Reveal, T, type LightboxItem } from './ui';
+import { Caption, Lightbox, Reveal, T, type LightboxItem } from './ui';
 import { MoreCases } from './case-studies';
 import { CASES, caseBySlug, type CaseStudy } from './cases';
 
@@ -201,8 +201,6 @@ function CaseBody({ c }: { c: CaseStudy }) {
           </div>
         </section>
       )}
-
-      <div className="pt-12 flex justify-center"><CtaLink /></div>
 
       <MoreCases current={`/projects/${c.slug}`} />
 

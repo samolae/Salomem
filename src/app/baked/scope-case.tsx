@@ -7,7 +7,7 @@ import { SEO } from '../components/seo';
 import { ClipReveal, RevealLines, Rise } from '../components/case-motion';
 import { IMG } from '../lib/cld';
 import { BakedShell } from './shell';
-import { Caption, CtaLink, Lightbox, type LightboxItem } from './ui';
+import { Caption, Lightbox, type LightboxItem } from './ui';
 import { CASES } from './cases';
 import { useI18n } from './i18n';
 import { MoreCases } from './case-studies';
@@ -489,7 +489,6 @@ export function ScopeCase() {
           <RevealLines as="p" className="col-span-12 lg:col-span-7 text-[28px] sm:text-[44px] leading-[1.05] tracking-[-0.025em]" style={{ fontWeight: 500 }}>
             <span>{tx('A small mark that sees a lot.', 'პატარა ნიშანი, რომელიც ბევრს ხედავს.')}</span>
           </RevealLines>
-          <div className="col-span-12 lg:col-span-5 lg:justify-self-end"><CtaLink /></div>
         </div>
       </article>
 

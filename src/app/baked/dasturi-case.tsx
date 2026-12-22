@@ -5,7 +5,7 @@ import { CaseHeroTarget, CaseLink } from '../components/case-transition';
 import { SEO } from '../components/seo';
 import { IMG } from '../lib/cld';
 import { BakedShell } from './shell';
-import { Caption, CtaLink, Lightbox, TitlePart, type LightboxItem } from './ui';
+import { Caption, Lightbox, TitlePart, type LightboxItem } from './ui';
 import { RevealLines } from '../components/case-motion';
 import { MoreCases } from './case-studies';
 import { CASES } from './cases';
@@ -288,7 +288,6 @@ export function DasturiCase() {
               <p className="lg:col-start-4 lg:col-span-6 text-[28px] sm:text-[40px] leading-[1.2] tracking-[-0.01em]" style={{ fontFamily: SERIF, fontWeight: 300 }}>
                 {tx('A new varietal joins by the same rule: panel, ibex, name.', 'ახალი ჯიში იგივე წესით დაემატება: პანელი, ჯიხვი და სახელი.')}
               </p>
-              <div className="lg:col-span-3 lg:justify-self-end"><CtaLink /></div>
             </div>
           </Wrap>
         </div>

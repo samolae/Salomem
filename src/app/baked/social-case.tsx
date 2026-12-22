@@ -4,7 +4,7 @@ import { ArrowLeft, Bookmark, Heart, MessageCircle, Send } from 'lucide-react';
 import { SEO } from '../components/seo';
 import { cld } from '../lib/cld';
 import { BakedShell } from './shell';
-import { CtaLink, Reveal, T, TitlePart } from './ui';
+import { Reveal, T, TitlePart } from './ui';
 import { useI18n } from './i18n';
 import { MoreCases } from './case-studies';
 import { FactValue } from '../lib/client-links';
@@ -237,7 +237,6 @@ export function SocialCase({ d }: { d: SocialCaseData }) {
           </dl>
         </section>
 
-        <div className="pt-20 flex justify-center"><CtaLink /></div>
         <MoreCases current={d.path} />
       </article>
     </BakedShell>

@@ -4,7 +4,7 @@ import { Check, Copy, Mail, Phone } from 'lucide-react';
 import { CaseLink } from '../components/case-transition';
 import { IMG } from '../lib/cld';
 import { track } from '../lib/analytics';
-import { AreuliBlock, Caption, CtaLink, FadeImg, Lightbox, PageIntro, Reveal, T, pillCls, darkPillCls, type LightboxItem } from './ui';
+import { AreuliBlock, Caption, FadeImg, Lightbox, PageIntro, Reveal, T, pillCls, darkPillCls, type LightboxItem } from './ui';
 import { OutArrow } from '../components/arrows';
 import { useMotionPause } from './shell';
 import { adsBrands, motionReels, screenAurumMainHQ, schenkerSendung, unispaceLogin } from './data';
@@ -161,7 +161,7 @@ const CASES = [
 ];
 
 export function UxUiContent() {
-  const { tx, ka } = useI18n();
+  const { tx, ka, to } = useI18n();
   return (
     <>
       <PageIntro title={tx('UX/UI Design', 'UX/UI დიზაინი')}>
@@ -180,10 +180,9 @@ export function UxUiContent() {
           </Reveal>
         ))}
         <Reveal>
-          <div className="aspect-[4/3] rounded-md bg-[#f2f2f2] flex flex-col items-center justify-center text-center px-8">
+          <Link to={to('/contact')} className="aspect-[4/3] rounded-md bg-[#f2f2f2] hover:bg-[#ececec] transition-colors flex flex-col items-center justify-center text-center px-8">
             <p className="text-[15px] leading-[1.5] text-[#111] max-w-[320px]">{tx('Have a product that needs a sharper interface or a design system?', 'გაქვს პროდუქტი, რომელსაც უფრო მკაფიო ინტერფეისი ან დიზაინ სისტემა სჭირდება?')}</p>
-            <div className="mt-6"><CtaLink /></div>
-          </div>
+          </Link>
         </Reveal>
       </section>
     </>
@@ -248,7 +247,6 @@ export function ServicesContent() {
 
       <section className="px-5 pt-24 flex flex-col items-center text-center">
         <p className="text-[15px] leading-[1.5] text-[#111] max-w-[340px]" style={{ fontWeight: 500 }}>{tx('Tell me about your goals. I reply within 24 hours.', 'მომიყევი შენი მიზნების შესახებ. 24 საათში გიპასუხებ.')}</p>
-        <div className="mt-8"><CtaLink /></div>
       </section>
     </>
   );

@@ -6,7 +6,7 @@ import { CaseHeroTarget } from '../components/case-transition';
 import { SEO } from '../components/seo';
 import { Marquee, RevealLines, Rise } from '../components/case-motion';
 import { BakedShell } from './shell';
-import { CtaLink, Lightbox, type LightboxItem } from './ui';
+import { Lightbox, type LightboxItem } from './ui';
 import { useI18n } from './i18n';
 import { MoreCases } from './case-studies';
 
@@ -622,7 +622,6 @@ export function GvCase() {
                 <a href={LIVE} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-[18px] sm:text-[22px] underline decoration-1 underline-offset-[6px] hover:text-[#B4D3D5]" style={{ fontFamily: TITLE, fontWeight: 500 }}>
                   {tx('The whole system lives online', 'მთელი სისტემა ონლაინაა')} <ArrowUpRight size={20} />
                 </a>
-                <div className="[&_*]:!font-[inherit]"><CtaLink /></div>
               </div>
             </Wrap>
           </div>

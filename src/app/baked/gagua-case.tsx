@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { SEO } from '../components/seo';
 import { BakedShell, useMotionPause } from './shell';
-import { CtaLink, Reveal, T, TitlePart } from './ui';
+import { Reveal, T, TitlePart } from './ui';
 import { useI18n } from './i18n';
 import { MoreCases } from './case-studies';
 import { GaguaLettering } from './gagua-cover';
@@ -382,7 +382,6 @@ export function GaguaCase() {
           </dl>
         </section>
 
-        <div className="pt-20 flex justify-center"><CtaLink /></div>
         <MoreCases current="/projects/gagua" />
       </article>
     </BakedShell>

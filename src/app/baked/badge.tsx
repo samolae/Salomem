@@ -64,7 +64,7 @@ void main(){
   float l=.80*pane(d,vec2(.315,-.10),.42,vec2(.066,.62),.036)+.36*pane(d,vec2(.445,-.10),.42,vec2(.020,.60),.026)
          +.34*pane(d,vec2(-.33,.16),.42,vec2(.060,.50),.05);
   float f=.17+.9*pow(1.-n.z,3.);
-  float v=l*f*1.35*in_;
+  float v=l*f*1.35*in_*(.25+.75*smoothstep(.5,4.5,min(-o,hole))); // the edges keep their line when the light passes, or the plastic would vanish on white
   gl_FragColor=vec4(vec3(v,v*.995,v*.985),0.); // no alpha: light is added to what is under it
 }`;
 
@@ -312,24 +312,24 @@ export function SwingingBadge({ children }: { children?: ReactNode }) {
       <div ref={stage} className="relative mt-16 h-[600px] sm:h-[660px] select-none">
         {/* the badge's own shadow on the wall, soft: it hangs a little in front of it */}
         <div ref={shade} aria-hidden className="pointer-events-none absolute left-0 top-0" style={{ width: W, height: H, transformOrigin: `${W / 2}px ${PIVOT}px`, willChange: 'transform' }}>
-          <div className="absolute inset-x-[6px] bottom-[6px] rounded-[26px]" style={{ top: TOP + 4, background: 'rgba(24,27,38,0.24)', filter: 'blur(20px)' }} />
+          <div className="absolute inset-x-[6px] bottom-[6px] rounded-[26px]" style={{ top: TOP + 4, background: 'rgba(40,66,120,0.17)', filter: 'blur(22px)' }} />
         </div>
         <canvas ref={band} aria-hidden className="pointer-events-none absolute"
           style={{ top: -FIELD.up, width: FIELD.w, height: FIELD.h, maskImage: 'linear-gradient(to bottom, transparent 0, #000 165px)', WebkitMaskImage: 'linear-gradient(to bottom, transparent 0, #000 165px)' }} />
         <div ref={card} className="absolute left-0 top-0 touch-none" style={{ width: W, height: H, transformOrigin: `${W / 2}px ${PIVOT}px`, cursor: 'grab', willChange: 'transform' }}>
           {/* the printed card */}
           <div className="absolute inset-x-[12px] bottom-[12px] flex flex-col rounded-[5px] px-5 pt-6 pb-5"
-            style={{ top: TOP + 60, background: '#fcfbf9 url(/badge/paper.webp) 0 0 / 128px 128px', boxShadow: '0 0 0 0.5px rgba(30,32,44,0.16), 0 1px 1.5px rgba(30,32,44,0.18), 1px 3px 7px rgba(30,32,44,0.13)' }}>
+            style={{ top: TOP + 60, background: '#fff url(/badge/paper.webp) 0 0 / 128px 128px', boxShadow: '0 0 0 0.5px rgba(40,66,110,0.14), 0 1px 1.5px rgba(40,66,110,0.16), 1px 3px 8px rgba(40,66,110,0.12)' }}>
             <div className="text-[37px] leading-[0.9] tracking-[-0.02em]" style={{ fontFamily: T.display, fontWeight: 900, ...ink }}>
-              <span className="text-[#17161a]">Salome</span><br /><span className="text-[#f6440c]">Mosiava</span>
+              <span className="text-[#111]">Salome</span><br /><span className="text-[#ff4306]">Mosiava</span>
             </div>
             <div className="mt-auto" style={ink}>
-              <div className="text-[12px] text-[#17161a]" style={{ fontWeight: 600 }}>{tx('Currently', 'ახლა')}</div>
-              <div className="mt-0.5 text-[11.5px] leading-[1.35] text-[#4d4c50]">{tx('Freelancing between a few brave brands and one very full sketchbook ;)', 'ფრილანსში, რამდენიმე გაბედულ ბრენდსა და ერთ სავსე სკეჩბუქს შორის ;)')}</div>
-              <div className="mt-3 text-[12px] text-[#17161a]" style={{ fontWeight: 600 }}>{tx('Previously', 'მანამდე')}</div>
+              <div className="text-[12px] text-[#111]" style={{ fontWeight: 600 }}>{tx('Currently', 'ახლა')}</div>
+              <div className="mt-0.5 text-[11.5px] leading-[1.35] text-[#555]">{tx('Freelancing between a few brave brands and one very full sketchbook ;)', 'ფრილანსში, რამდენიმე გაბედულ ბრენდსა და ერთ სავსე სკეჩბუქს შორის ;)')}</div>
+              <div className="mt-3 text-[12px] text-[#111]" style={{ fontWeight: 600 }}>{tx('Previously', 'მანამდე')}</div>
               <div className="mt-1.5 flex flex-wrap gap-1">
-                {[['Scope', '#1c1b1f'], ['UniLab', '#d63c42'], ['Cubisten', '#4331c4']].map(([n, c]) => (
-                  <span key={n} className="rounded-full px-2 py-[3px] text-[10.5px] leading-none text-[#fbfaf7]" style={{ fontWeight: 500, background: c }}>{n}</span>
+                {[['Scope', '#111'], ['UniLab', '#e5484d'], ['Cubisten', '#4b37d9']].map(([n, c]) => (
+                  <span key={n} className="rounded-full px-2 py-[3px] text-[10.5px] leading-none text-white" style={{ fontWeight: 500, background: c }}>{n}</span>
                 ))}
               </div>
             </div>

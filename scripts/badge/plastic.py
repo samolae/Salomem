@@ -35,36 +35,34 @@ card=box(W/2,(TOP+60+bottom-12)/2,W/2-12,(bottom-12-TOP-60)/2,6); z+=.75*smooth(
 z+=2.6*noise(95,70,3)+.75*noise(38,46,4)+.10*noise(9,14,5) # soft vinyl never lies flat
 r=np.hypot((x-W/2)/1.25,(y-(TOP+24.5))); th=np.arctan2(y-(TOP+24.5),x-W/2) # it hangs from the slot: faint folds run out from there
 z+=.09*(np.sin(th*7+1.3)+.6*np.sin(th*12.3+.4))*np.exp(-((r-24)/22)**2)*smooth(2,9,holes)*smooth(1.5,6,oq)
-scr=np.zeros((H*S,W*S),np.float32) # hairline scratches from being worn
-for _ in range(70):
-    a=rng.normal(.9,.5); L=rng.uniform(8,46); cx,cy=rng.uniform(8,W-8),rng.uniform(TOP+8,bottom-8); bend=rng.normal(0,3)
-    t=np.linspace(-.5,.5,14); p=np.stack([cx+np.cos(a)*L*t-np.sin(a)*bend*(t*t*4-1),cy+np.sin(a)*L*t+np.cos(a)*bend*(t*t*4-1)],1)*S
-    cv2.polylines(scr,[np.int32(p*16)],False,float(rng.uniform(.25,1)),1,cv2.LINE_AA,4)
-scr=cv2.GaussianBlur(scr,(0,0),.7); z+=.05*scr
 gy,gx=np.gradient(cv2.GaussianBlur(z.astype(np.float32),(0,0),.8),1/S)
 inv=1/np.sqrt(gx*gx+gy*gy+1); nx,ny,nz=-gx*inv,-gy*inv,inv
-# ---- the studio it reflects: light from the upper left, a dim room, a dark corner lower right ----
+# ---- the studio it reflects: a white room, so nothing greys the card. Only the steep sides, that is the rolled edge
+# and the weld, see its darker corner lower right: that draws the plastic as thin lines, the way glass is shown on white ----
 def room(rx,ry,rz):
-    up=-ry; e=.84+.20*up-.10*rx
-    e=e+1.9*smooth(.50,.72,up)*(1-smooth(.92,1.0,up))           # long light overhead
-    e=e+1.5*smooth(.55,.78,-rx)*(1-smooth(.93,1.0,-rx))          # strip on the left
-    e=e-.34*smooth(.35,.85,rx)-.26*smooth(.35,.85,ry)            # the dark side
-    return np.clip(e,.04,None)
+    up=-ry; e=1.0+.04*up
+    e=e+1.2*smooth(.50,.72,up)*(1-smooth(.92,1.0,up))           # long light overhead
+    e=e+.9*smooth(.55,.78,-rx)*(1-smooth(.93,1.0,-rx))           # strip on the left
+    e=e-.42*smooth(.60,.95,rx)-.34*smooth(.60,.95,ry)            # the darker corner
+    return np.clip(e,.10,None)
 rx,ry,rz=2*nz*nx,2*nz*ny,2*nz*nz-1
-F=.043+.957*(1-np.clip(nz,0,1))**5; F4=1-(1-F)**4
+F=.043+.957*(1-np.clip(nz,0,1))**5
+inside=smooth(1.2,-1.2,card) # over the card
+F4=1-(1-F)**(4-3*inside) # two sheets where it is empty; over the card barely a breath, so black stays black and the orange orange
 E=room(rx,ry,rz)
-C=np.stack([E*F4*c for c in (.985,.995,1.0)],-1); A=F4.copy()
+C=np.stack([E*F4*c for c in (.99,.997,1.0)],-1); A=F4.copy()
 def over(col,al): # lay a tint on top
     global C,A
     C=C*(1-al[...,None])+np.array(col,np.float32)*al[...,None]; A=A*(1-al)+al
-edge=np.exp(-(q/1.25)**2)*.40; over((.50,.53,.57),edge)                       # light is lost in the thickness of the edge
-over((1,1,1),np.exp(-((q-2.7)/.75)**2)*.55*(1-.55*smooth(-.2,.9,(nx+ny)*0+((x-W/2)/W+(y-TOP-190)/390))) ) # and gathers just inside it
-over((.62,.65,.69),weld*(.16+.12*hatch))
-over((1,1,1),scr*.16)
+low=smooth(-.5,.9,(x-W/2)/W+(y-TOP-190)/390) # 0 at the upper left, where the light is, 1 at the lower right
+over((.80,.90,.97),(1-inside)*(.075+.05*low))                                  # clear vinyl has a breath of blue in it, and only where nothing white lies behind it
+edge=np.exp(-(q/1.05)**2)*(.30+.14*low); over((.40,.53,.68),edge)              # light is lost in the thickness of the edge
+over((1,1,1),np.exp(-((q-2.6)/.75)**2)*.75*(1-.45*low))                        # and gathers just inside it
+over((.55,.69,.83),weld*(.10+.08*hatch))
 C*=solid[...,None]; A*=solid
-np.savez(WORK+'plastic.npz',C=C.astype(np.float16),A=A.astype(np.float16),n=np.stack([nx,ny,nz],-1).astype(np.float16),solid=solid.astype(np.float16),scr=scr.astype(np.float16))
+np.savez(WORK+'plastic.npz',C=C.astype(np.float16),A=A.astype(np.float16),n=np.stack([nx,ny,nz],-1).astype(np.float16),solid=solid.astype(np.float16))
 if __name__=='__main__':
     bg=np.ones((H*S,W*S,3),np.float32); paper=np.clip(-card*S+.5,0,1)[...,None]
-    im=bg*(1-paper)+np.array((.955,.95,.935),np.float32)*paper
+    im=bg*(1-paper)+np.array((.995,.996,.998),np.float32)*paper
     t=np.zeros((H*S,W*S,3),np.uint8); cv2.putText(t,'Salome',(int(34*S),int(172*S)),cv2.FONT_HERSHEY_DUPLEX,1.35*S/1.35,(255,255,255),int(3*S),cv2.LINE_AA); m=t[...,:1]/255.; im=im*(1-m)+.08*m
     out=C+im*(1-A[...,None]); cv2.imwrite(WORK+'plastic.png',cv2.resize((np.clip(out,0,1)[...,::-1]*255).astype(np.uint8),None,fx=.75,fy=.75,interpolation=cv2.INTER_AREA))

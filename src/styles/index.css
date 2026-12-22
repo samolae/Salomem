@@ -4,6 +4,7 @@
 @import './cursor.css';
 @import './view-transitions.css';
 @import './scroll-motion.css';
+@import './scroll.css';
 
 /* Prevent horizontal scroll on mobile across all pages.
    clip, not hidden: hidden turns body into a scroll container, which

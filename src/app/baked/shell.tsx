@@ -12,6 +12,7 @@ import { SwingingBadge } from './badge';
 import { ContactSticker } from './contact-sticker';
 import { EdgeTab } from './edge-tab';
 import { OutArrow } from '../components/arrows';
+import { softScroll } from '../lib/soft-scroll';
 import { SPRING } from '../lib/motion';
 
 /* ── Reduced motion, for everything on the page that moves by itself ── */
@@ -398,6 +399,7 @@ export function BakedShell({ children }: { children: ReactNode }) {
     return () => { ro.disconnect(); window.removeEventListener('resize', measure); };
   }, []);
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+  useEffect(() => softScroll(), []);
   // Text on the site is not for copying; form fields still work as usual
   useEffect(() => {
     const isField = (t: EventTarget | null) => t instanceof HTMLElement && !!t.closest('input, textarea, select, [contenteditable="true"]');

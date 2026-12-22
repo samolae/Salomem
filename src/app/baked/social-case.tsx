@@ -55,7 +55,7 @@ function Piece({ m, className = '', fit = 'cover', w = 1200 }: { m: Media; class
 function Chapter({ label, children }: { label: string; children: ReactNode }) {
   return (
     <section className="px-5 sm:px-8 py-20 sm:py-28">
-      <Reveal className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,2.1fr)] gap-4 md:gap-10 max-w-[1400px]">
+      <Reveal flat className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,2.1fr)] gap-4 md:gap-10 max-w-[1400px]">
         <h2 className="text-[17px] sm:text-[19px]" style={{ fontWeight: 600 }}>{label}</h2>
         <p className="text-[22px] sm:text-[30px] leading-[1.22] tracking-[-0.01em] text-[#111] max-w-[900px]">{children}</p>
       </Reveal>

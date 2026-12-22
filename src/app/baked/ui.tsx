@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router';
 import { AnimatePresence, m as motion, useInView, useReducedMotion } from 'motion/react';
@@ -9,6 +9,7 @@ import { useI18n } from './i18n';
 import { enhance } from '../media';
 import { OutArrow } from '../components/arrows';
 import { EASE } from '../lib/motion';
+import { holdPage, roll, scrollSpeed } from '../lib/soft-scroll';
 
 /* ── Tokens ───────────────────────────────────────────────────────── */
 export const T = {
@@ -45,8 +46,23 @@ export function CtaLink({ to = '/contact', children }: { to?: string; children?:
   );
 }
 
-/* ── Fade in on scroll ────────────────────────────────────────────── */
-export function Reveal({ children, delay = 0, className = '' }: { children: ReactNode; delay?: number; className?: string }) {
+/* ── A block that comes in with the scroll ────────────────────────────
+   A tile is unrolled over the lower edge of the screen (lib/soft-scroll.ts);
+   text (flat) rises and fades in. */
+type RevealProps = { children: ReactNode; delay?: number; className?: string; flat?: boolean };
+export function Reveal({ flat = false, ...rest }: RevealProps) {
+  return flat ? <Rise {...rest} /> : <Rolled {...rest} />;
+}
+
+// before the first paint in a browser; the prerendered page needs neither
+const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+function Rolled({ children, className = '' }: RevealProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  useBeforePaint(() => (ref.current ? roll(ref.current) : undefined), []);
+  return <div ref={ref} className={className}>{children}</div>;
+}
+
+function Rise({ children, delay = 0, className = '' }: RevealProps) {
   const ref = useRef<HTMLDivElement>(null);
   const seen = useInView(ref, { once: true, margin: '-40px' });
   const reduce = useReducedMotion();
@@ -126,14 +142,14 @@ export function Lightbox({ items, index, onClose, onIndex }: {
   const { tx } = useI18n();
   useEffect(() => {
     if (!open) return;
-    document.body.style.overflow = 'hidden';
+    const release = holdPage();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
       if (e.key === 'ArrowLeft' && index! > 0) onIndex(index! - 1);
       if (e.key === 'ArrowRight' && index! < items.length - 1) onIndex(index! + 1);
     };
     window.addEventListener('keydown', onKey);
-    return () => { document.body.style.overflow = ''; window.removeEventListener('keydown', onKey); };
+    return () => { release(); window.removeEventListener('keydown', onKey); };
   }, [open, index, items.length, onClose, onIndex]);
 
   if (typeof document === 'undefined') return null;
@@ -222,6 +238,7 @@ export function LogoStrip({ logos, paused }: { logos: { name: string; logo: stri
         vel *= 0.04 ** dt;
         if (Math.abs(vel) < 2) vel = 0;
         if (!reduced && !pausedRef.current) H -= 45 * speed * dt;
+        if (!reduced) H -= scrollSpeed() * 0.45 * (dt * 60); // scrolling turns the ring: on with the page, back when it goes up
       }
       for (let i = 0; i < cards.length; i++) {
         const pos = (((i * step + H) % T) + T) % T - T / 2;

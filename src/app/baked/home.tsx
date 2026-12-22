@@ -20,9 +20,12 @@ export function HomeContent() {
   return (
     <>
       <HeroCanvas />
-      <Suspense fallback={null}>
-        <HomeRest />
-      </Suspense>
+      {/* slides over the drum like a sheet of paper (.under and .over, styles/scroll.css) */}
+      <div className="over relative z-[1] bg-white">
+        <Suspense fallback={null}>
+          <HomeRest />
+        </Suspense>
+      </div>
     </>
   );
 }

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, m as motion } from 'motion/react';
 import { ArrowUpRight, X } from 'lucide-react';
 import { SPRING } from '../lib/motion';
+import { holdPage } from '../lib/soft-scroll';
 
 /* Booking a call: Salome's Cal.com page, opened over the site */
 export const CAL_URL = 'https://cal.com/salome-mosiava-dbfaf4/30min';
@@ -17,10 +18,10 @@ const pill =
 function BookingModal({ onClose }: { onClose: () => void }) {
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
-    document.body.style.overflow = 'hidden';
+    const release = holdPage();
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
-    return () => { document.body.style.overflow = ''; window.removeEventListener('keydown', onKey); };
+    return () => { release(); window.removeEventListener('keydown', onKey); };
   }, [onClose]);
 
   return (

@@ -514,6 +514,7 @@ export function HeroCanvas() {
   pausedRef.current = paused;
 
   const heroRef = useRef<HTMLElement>(null);
+  const openRef = useRef<HTMLDivElement>(null);
   // WebGL 2 draws the pictures; without it (or once it is lost) each tile gets its own canvas
   const [useGl, setUseGl] = useState(true);
   const kaRef = useRef(ka);
@@ -811,14 +812,17 @@ export function HeroCanvas() {
 
     /* ── frame loop ── */
     let stageW = 0, stageH = 0, heroTop = 0, stageLeft = 0, stageTop = 0;
+    let pin = 0, pinFrom = 0; // how far the page scrolls while this section stays where it is under the sheet (styles/scroll.css), and from where
     // scroll position and screen height, kept from their own events: reading them
     // inside the frame forced a layout whenever something else had just changed
     let scrollY = window.scrollY, viewH = window.innerHeight;
     const onStageResize = () => {
       const r = stage.getBoundingClientRect();
       stageW = r.width; stageH = r.height; viewH = window.innerHeight; scrollY = window.scrollY;
-      stageLeft = r.left; stageTop = r.top + scrollY; // in the page, as the hero scrolls with it
+      const held = stage.parentElement as HTMLElement, hr = held.getBoundingClientRect();
       heroTop = hero.getBoundingClientRect().top + scrollY;
+      pin = hero.offsetHeight - held.offsetHeight; pinFrom = heroTop + Math.max(0, held.offsetHeight - viewH);
+      stageLeft = r.left; stageTop = heroTop + r.top - hr.top; // in the page, as it stands before any scrolling
       const dpr = dprNow();
       glr?.resize(stageW, stageH, dpr);
       glw?.send({ t: 'size', w: stageW, h: stageH, dpr });
@@ -891,6 +895,8 @@ export function HeroCanvas() {
     const draws: Draw[] = [];
     // WebGL in a worker: per tile on the stage, what it may show (best first) and where (STRIDE numbers)
     const wbuf = new Float32Array(nt * STRIDE);
+    /** how far the page has slid over it so far */
+    const slid = () => Math.max(0, Math.min(pin, scrollY - pinFrom));
     let stageOpacity = '';
 
     const tick = (now: number) => {
@@ -900,8 +906,8 @@ export function HeroCanvas() {
       let fading = false;
       const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
       const motionOff = off();
-      // scroll intro: 0 at the top, 1 once scrolled 90% of a screen
-      const qt = clamp((scrollY - heroTop) / (viewH * 0.9));
+      // scroll intro: 0 at the top, 1 once scrolled 90% of a screen; slower where the page slides over it, so there are pictures under the sheet to the end
+      const qt = clamp((scrollY - heroTop) / (pin ? pin * 1.5 : viewH * 0.9));
       q = reduced ? qt : q + (qt - q) * (1 - Math.exp(-dt / 0.1));
       A += ((dragging ? 0 : hovered >= 0 ? 0.35 : 1) - A) * (1 - 0.05 ** dt);
       vel *= 0.04 ** dt;
@@ -1019,7 +1025,7 @@ export function HeroCanvas() {
      * stage only, the last in page order where two meet.
      */
     const hitAt = (cx: number, cy: number) => {
-      const px = cx - stageLeft - stageW / 2, py = cy - (stageTop - scrollY) - stageH / 2;
+      const px = cx - stageLeft - stageW / 2, py = cy - (stageTop - scrollY + slid()) - stageH / 2;
       if (Math.abs(px) > stageW / 2 || Math.abs(py) > stageH / 2) return -1;
       const P = g.P, oy = (Py * 9 / 100) * stageH;
       let found = -1;
@@ -1118,7 +1124,7 @@ export function HeroCanvas() {
     };
     const onLeave = () => { mouseOver = false; setHover(-1, 0, 0); I = 0; kick(); };
     const io = new IntersectionObserver(([en]) => { inView = en.isIntersecting; if (inView) kick(); });
-    io.observe(hero);
+    io.observe(openRef.current ?? hero);
     window.addEventListener('pointermove', onMove);
     world.addEventListener('pointerdown', onDown);
     window.addEventListener('pointerup', onUp);
@@ -1189,8 +1195,11 @@ export function HeroCanvas() {
   }), [g, plan, pool, ka, useGl, build]);
 
   return (
-    <section ref={heroRef} aria-label={tx('Selected work, moving canvas', 'ნამუშევრები, მოძრავი კანვასი')} className="relative h-[100svh] min-h-[560px]">
-      <div className="sticky top-0 h-[100svh] min-h-[560px] overflow-hidden bg-white">
+    <section ref={heroRef} aria-label={tx('Selected work, moving canvas', 'ნამუშევრები, მოძრავი კანვასი')} className="under relative">
+      {/* the part of the section the page has not slid over yet: once it has scrolled away, the drum and the snow rest */}
+      <div ref={openRef} data-open aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[100svh] min-h-[560px]" />
+      {/* on a very low screen (a phone on its side) it first scrolls to its lower edge, and only then stays */}
+      <div className="sticky top-[min(0px,calc(100svh-560px))] h-[100svh] min-h-[560px] overflow-hidden bg-white">
         {/* on a phone the drum sits between the top pills and the bottom dock, so neither covers it */}
         <div ref={stageRef} className="absolute inset-x-0 top-[68px] bottom-[108px] overflow-hidden sm:inset-0">
           <div ref={worldRef} className="absolute inset-0 select-none cursor-default" style={{ perspective: g ? `${g.P}px` : '1100px', touchAction: 'pan-y' }}>

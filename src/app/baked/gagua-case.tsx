@@ -51,10 +51,10 @@ function Chapter({ n, name, title, children }: { n: string; name: string; title:
   return (
     <header id={`c${n}`} className="scroll-mt-20 px-5 sm:px-8 pt-24 sm:pt-32 pb-8 sm:pb-10">
       <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,2.1fr)] gap-4 md:gap-10 max-w-[1400px]">
-        <Reveal><div className="text-[13px] tracking-[0.08em] uppercase" style={{ color: GREEN, fontWeight: 600 }}>{n} / {name}</div></Reveal>
+        <Reveal flat><div className="text-[13px] tracking-[0.08em] uppercase" style={{ color: GREEN, fontWeight: 600 }}>{n} / {name}</div></Reveal>
         <div>
           <RevealLines as="h2" className="text-[30px] sm:text-[48px] leading-[1.02] tracking-[-0.015em]" style={{ fontFamily: T.display, fontWeight: 900 }}>{title}</RevealLines>
-          {children && <Reveal delay={0.1}><p className="mt-4 text-[18px] sm:text-[22px] leading-[1.35] text-[#333] max-w-[820px]">{children}</p></Reveal>}
+          {children && <Reveal flat delay={0.1}><p className="mt-4 text-[18px] sm:text-[22px] leading-[1.35] text-[#333] max-w-[820px]">{children}</p></Reveal>}
         </div>
       </div>
     </header>
@@ -298,7 +298,7 @@ export function GaguaCase() {
         </section>
 
         <section className="px-5 sm:px-8 pt-20 sm:pt-28">
-          <Reveal className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,2.1fr)] gap-4 md:gap-10 max-w-[1400px]">
+          <Reveal flat className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,2.1fr)] gap-4 md:gap-10 max-w-[1400px]">
             <h2 className="text-[17px] sm:text-[19px]" style={{ fontWeight: 600 }}>{tx('Brief', 'ბრიფი')}</h2>
             <p className="text-[22px] sm:text-[30px] leading-[1.22] tracking-[-0.01em] max-w-[900px]">
               {tx(

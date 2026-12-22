@@ -214,18 +214,18 @@ export function HomeRest() {
     <>
       {/* Intro */}
       <section className="px-5 pt-16 pb-20 sm:pt-24 sm:pb-28 flex flex-col items-center text-center">
-        <Reveal className="flex flex-col items-center">
+        <Reveal flat className="flex flex-col items-center">
           <img src={AVATAR} alt={tx('Salome Mosiava', 'სალომე მოსიავა')} width="52" height="52" className="h-[52px] w-[52px] rounded-xl bg-[#f2f2f2] object-cover mb-7" />
           <h2 className="text-[34px] sm:text-[52px] leading-[1] text-[#111] mb-8 max-w-[860px]" style={{ fontFamily: T.display, fontWeight: 900 }}>
             {tx('80+ projects.', '80+ პროექტი.')} <span className="text-[#ff4306]">{tx('Countless sparks.', 'უთვალავი ნაპერწკალი.')}</span>
           </h2>
-          <p className="text-[18px] sm:text-[20px] leading-[1.45] text-[#111] max-w-[560px]" style={{ fontWeight: 500 }}>
+          <p className="ink text-[18px] sm:text-[20px] leading-[1.45] text-[#111] max-w-[560px]" style={{ fontWeight: 500 }}>
             {tx(
               "I'm Salome, senior product designer & art director in Georgia. I turn the small signals and habits we often miss into ideas that create real business impact.",
               'მე ვარ სალომე, სენიორ პროდაქტ დიზაინერი და არტ დირექტორი საქართველოდან. პატარა სიგნალებსა და ჩვევებს, რომლებსაც ხშირად ვერ ვამჩნევთ, ვაქცევ იდეებად, რომლებიც ბიზნესს რეალურ შედეგს მოუტანს.',
             )}
           </p>
-          <p className="mt-5 text-[16px] sm:text-[17px] leading-[1.5] text-[#222] max-w-[520px]">
+          <p className="ink mt-5 text-[16px] sm:text-[17px] leading-[1.5] text-[#222] max-w-[520px]">
             {tx(
               'Work across fintech, logistics, edtech, retail, healthcare and hospitality. Top-Rated Plus on Upwork.',
               'ვმუშაობ ფინტექში, ლოჯისტიკაში, განათლებაში, რითეილში, ჯანდაცვასა და სტუმარმასპინძლობაში. Upwork-ზე Top-Rated Plus სტატუსით.',

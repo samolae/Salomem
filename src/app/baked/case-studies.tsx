@@ -426,8 +426,8 @@ export function MoreCases({ current }: { current: string }) {
         </Link>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-x-1.5 gap-y-10 items-start">
-        {next && <div className="md:col-span-2"><StudyCardOf x={next} prefix="next" /></div>}
-        {after && <StudyCardOf x={after} prefix="more" />}
+        {next && <Reveal className="md:col-span-2"><StudyCardOf x={next} prefix="next" /></Reveal>}
+        {after && <Reveal><StudyCardOf x={after} prefix="more" /></Reveal>}
       </div>
     </section>
   );

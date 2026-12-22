@@ -801,12 +801,15 @@ export function SnowLayer({ ready }: { ready: () => Promise<unknown> }) {
       const schedule = () => { if (!raf && alive) raf = requestAnimationFrame(frame); };
       wakeRef.current = schedule;
 
+      // the section it lies in, and the page that slides over it (styles/scroll.css)
+      const section = canvas.closest('section'), over = section?.nextElementSibling;
       const onMove = (e: PointerEvent) => {
         const r = canvas.getBoundingClientRect();
+        const low = Math.min(r.height, over ? over.getBoundingClientRect().top - r.top : Infinity); // under the page nothing plows
         const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
         for (const ev of evs.length ? evs : [e]) {
           const x = ev.clientX - r.left, y = ev.clientY - r.top;
-          if (x < -BRUSH || y < -BRUSH || x > r.width + BRUSH || y > r.height + BRUSH) { last = null; continue; }
+          if (x < -BRUSH || y < -BRUSH || x > r.width + BRUSH || y > low + BRUSH) { last = null; continue; }
           pending.push(x, y);
         }
         if (pending.length) schedule();
@@ -826,9 +829,9 @@ export function SnowLayer({ ready }: { ready: () => Promise<unknown> }) {
         }, 200);
       };
 
-      // nothing falls while the drum is scrolled out of sight
+      // nothing falls while the drum is out of sight
       const io = new IntersectionObserver(([en]) => { visible = en.isIntersecting; prev = 0; schedule(); });
-      io.observe(canvas);
+      io.observe(section?.querySelector('[data-open]') ?? canvas);
       // a button that changes size (another language) lies differently under the snow
       const ro = new ResizeObserver(() => {
         if (roots.some((root) => rootSize.get(root) !== root.offsetWidth + 'x' + root.offsetHeight)) { build(); schedule(); }

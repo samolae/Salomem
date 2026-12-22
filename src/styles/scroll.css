@@ -1,0 +1,32 @@
+/*
+ * What scrolling does to the page in plain CSS (tiles, the glide and the rest
+ * are in lib/soft-scroll.ts).
+ */
+
+/* The first section of the home page waits under the page, the way the contact
+   section does at the other end: the rest slides over it like a sheet of
+   paper. The section is two screens tall, its content sticks to the first
+   one, and the sheet starts where the second begins. */
+.under { height: max(100svh, 560px); }
+@media (prefers-reduced-motion: no-preference) {
+  .under { height: calc(2 * max(100svh, 560px)); }
+  .over { margin-top: calc(-1 * max(100svh, 560px)); border-radius: 28px 28px 0 0; }
+}
+@media (prefers-reduced-motion: no-preference) and (min-width: 640px) {
+  .over { border-radius: 44px 44px 0 0; }
+}
+
+/* A paragraph takes its ink as it comes up the screen, a soft line running
+   down through it. A bonus: without support it is simply there. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .ink {
+      -webkit-mask: linear-gradient(176deg, #000 34%, rgb(0 0 0 / 0.13) 64%) 0 0 / 100% 300% no-repeat;
+      mask: linear-gradient(176deg, #000 34%, rgb(0 0 0 / 0.13) 64%) 0 0 / 100% 300% no-repeat;
+      animation: ink linear both;
+      animation-timeline: view(block);
+      animation-range: cover 10% cover 42%;
+    }
+    @keyframes ink { from { -webkit-mask-position: 0 100%; mask-position: 0 100%; } }
+  }
+}

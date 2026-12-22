@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { T } from './ui';
 import { FullWidthName } from './flourish';
 import { useI18n } from './i18n';
+import { onScrollFeel } from '../lib/soft-scroll';
 
 /*
  * The name badge at the end of every page: a printed card in a clear vinyl
@@ -238,6 +239,14 @@ export function SwingingBadge({ children }: { children?: ReactNode }) {
       // it stops drawing when it hangs still or is out of sight
       if (drag.current || (visible && !reduce && calm < 30)) raf = requestAnimationFrame(step);
     };
+    // the page moves under it: a start or a stop gives it a push, more the further down it hangs; a fast fling hardly more than a calm one
+    let was = 0;
+    const unfeel = onScrollFeel((v) => {
+      const now = 2.8 * Math.tanh(v / 14), push = now - was; was = now;
+      if (!visible || drag.current || Math.abs(push) < 0.02) return;
+      for (let i = 1; i <= N; i++) pts[i].px += (push * i) / N;
+      wake();
+    });
     const wake = () => { calm = 0; slow = Math.max(slow, 0.2); if (!raf) raf = requestAnimationFrame(step); };
 
     const io = new IntersectionObserver(([e]) => {
@@ -289,7 +298,7 @@ export function SwingingBadge({ children }: { children?: ReactNode }) {
     cd.addEventListener('lostpointercapture', up);
     render();
     return () => {
-      cancelAnimationFrame(raf); io.disconnect(); weave.onload = null; glow?.end(); window.removeEventListener('resize', onResize);
+      cancelAnimationFrame(raf); io.disconnect(); unfeel(); weave.onload = null; glow?.end(); window.removeEventListener('resize', onResize);
       cd.removeEventListener('pointerdown', down); cd.removeEventListener('pointermove', move);
       cd.removeEventListener('pointerup', up); cd.removeEventListener('pointercancel', up);
       cd.removeEventListener('lostpointercapture', up);

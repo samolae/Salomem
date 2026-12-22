@@ -1,4 +1,3 @@
-import { Layers, Megaphone, Play } from 'lucide-react';
 import { cld } from '../lib/cld';
 import { CtaLink, PageIntro } from './ui';
 import { Folders, type Folder } from './folder';
@@ -22,11 +21,11 @@ const FOLDERS: Folder[] = [
   { id: 'brand', to: '/projects/dasturi', label: 'brand_design', en: 'Branding', ka: 'ბრენდინგი', countEn: '1 brand', countKa: '1 ბრენდი', color: ['#ffd25e', '#f6c03a', '#e5a91d'],
     thumbs: ['/cases/dasturi/labels/saperavi-gold.jpg', '/cases/dasturi/lineup-1000.jpg', '/cases/dasturi/labels/kisi-bordeaux.jpg'] },
   */
-  { id: 'cases', to: '/work/case-studies', label: 'case_studies', en: 'Case studies', ka: 'ქეისები', countEn: `${STUDY_COUNT} cases`, countKa: `${STUDY_COUNT} ქეისი`, icon: Layers, tone: { back: ['#f0ad22', '#d98f0c'], front: ['#ffdf7d', '#ffcb45', '#f9b321'], deep: '#b36c00' },
+  { id: 'cases', to: '/work/case-studies', label: 'case_studies', en: 'Case studies', ka: 'ქეისები', countEn: `${STUDY_COUNT} cases`, countKa: `${STUDY_COUNT} ქეისი`, tone: { back: ['#e6b036', '#dda427'], front: ['#fbd367', '#f3c148'], deep: '#b98312' },
     thumbs: ['/cases/gv/lounge-1200.jpg', '/cases/fitmeal/picnic-bowl-800.jpg', '/cases/dasturi/lineup-1000.jpg'] },
-  { id: 'ads', to: '/work/social-media-ads', label: 'soc_media_ads', en: 'Ads', ka: 'რეკლამა', countEn: `${adsBrands.length} brands`, countKa: `${adsBrands.length} ბრენდი`, icon: Megaphone, tone: { back: ['#2fa65c', '#1b8646'], front: ['#86e3a0', '#4fcb77', '#2fb05c'], deep: '#0b6a35' },
+  { id: 'ads', to: '/work/social-media-ads', label: 'soc_media_ads', en: 'Ads', ka: 'რეკლამა', countEn: `${adsBrands.length} brands`, countKa: `${adsBrands.length} ბრენდი`, tone: { back: ['#43a55b', '#38994f'], front: ['#7fd08f', '#5fbd73'], deep: '#24743a' },
     thumbs: [adsTerminal1, adsBrands[0].items[2].src, adsMardi1].map((s) => cld(s, 240)) },
-  { id: 'motion', to: '/work/social-media-motion', label: 'motion', en: 'Motion', ka: 'მოუშენი', countEn: `${motionReels.length} reels`, countKa: `${motionReels.length} რილსი`, icon: Play, tone: { back: ['#f0680f', '#da4d03'], front: ['#ffb27a', '#ff863c', '#fb6417'], deep: '#b03a00' },
+  { id: 'motion', to: '/work/social-media-motion', label: 'motion', en: 'Motion', ka: 'მოუშენი', countEn: `${motionReels.length} reels`, countKa: `${motionReels.length} რილსი`, tone: { back: ['#e87830', '#dd6b23'], front: ['#ffa96f', '#f78f4b'], deep: '#b04d10' },
     thumbs: motionReels.slice(1, 4).map((r) => still(r.src)) },
 ];
 

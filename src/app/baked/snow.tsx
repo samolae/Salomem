@@ -16,8 +16,8 @@ import { useMotionPause } from './shell';
  * place stays clear for most of a minute and is gone in about two.
  *
  * The lying snow is a height field on a coarse grid (one cell per CELL css
- * px), shaded with light from the top left and scaled up smooth, with a fixed
- * grain and glints over it so it reads as snow and not as a blur. Only the
+ * px), shaded with light from the top left and scaled up smooth, with a real
+ * snow surface and glints over it so it reads as snow and not as a blur. Only the
  * part of it that changed is shaded and drawn again, so wiping stays smooth. The falling
  * flakes are a second canvas of soft sprites in three depths. Neither canvas
  * takes pointer events: the drum, its tiles and buttons work as before.
@@ -41,6 +41,9 @@ const RIM = 1.5; // the moved snow piles up out to this many radii
 const FILM = 0.66; // how much of the drum the resting layer hides: thin enough to see the work under it
 const UNEVEN = 0.6; // how much more it hides where it lies a little deeper, and less where shallower
 const HEAP = 0.95; // and where the plow has piled it up
+const TILE = 256; // css px of its surface before it repeats
+const LIGHT = 0.7; // how strongly its light and shade show
+const HOLLOW = 0.07; // how much of the layer is taken away in the hollows: more than this and a dark picture under it looks like stone
 const SNOWFALL = 1 / 220; // depth the falling snow lays down per second (the resting layer is about 1)
 const SINK_S = 90; // time constant of piles sinking back
 const BAND = 24; // rows of cells the falling snow is laid on in one frame
@@ -77,28 +80,38 @@ function fbm(x: number, y: number, s: number) {
   return vnoise(x, y, s) * 0.55 + vnoise(x * 2.1, y * 2.1, s + 1) * 0.3 + vnoise(x * 4.3, y * 4.3, s + 2) * 0.15;
 }
 
-/** a tile of snow crystals, in device pixels, laid over the lying snow only: each one a bright grain with a tiny cold shadow */
-function grainTile(dpr: number) {
-  const n = Math.round(200 * dpr);
+/**
+ * The surface of the snow (public/winter/snow.webp, made by scripts/snow/texture.py): clumps of flakes that settled on
+ * each other, in the same light as the drifts. Two patterns that repeat without a seam, in device pixels: the light and
+ * shade to lay over the snow, and the hollows, where a little of the layer is taken away and more of the work shows.
+ */
+async function snowSurface(dpr: number) {
+  const im = new Image();
+  im.decoding = 'async';
+  im.src = '/winter/snow.webp';
+  await im.decode();
+  const n = Math.round(TILE * dpr);
   const c = document.createElement('canvas');
-  c.width = c.height = n;
-  const g = c.getContext('2d')!;
-  const img = g.createImageData(n, n);
-  const d = img.data;
-  for (let i = 0; i < n * n; i++) { // a faint powder
-    const k = i * 4, grey = 160 + Math.random() * 40;
-    d[k] = grey - 8; d[k + 1] = grey - 2; d[k + 2] = grey + 14; d[k + 3] = Math.random() < 0.18 ? 10 + Math.random() * 16 : Math.random() * 6;
-  }
-  g.putImageData(img, 0, 0);
-  const count = Math.round((n * n) / (95 * dpr * dpr));
-  for (let j = 0; j < count; j++) {
-    const x = Math.random() * n, y = Math.random() * n, r = (0.4 + Math.random() * 0.75) * dpr;
-    g.fillStyle = 'rgba(120,140,175,0.18)';
-    g.beginPath(); g.arc(x + 0.7 * dpr, y + 0.9 * dpr, r, 0, 6.283); g.fill();
-    g.fillStyle = 'rgba(255,255,255,0.95)';
-    g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill();
-  }
-  return c;
+  c.width = n * 2; c.height = n;
+  const g = c.getContext('2d', { willReadFrequently: true })!;
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(im, 0, 0, n * 2, n);
+  const from = g.getImageData(0, 0, n * 2, n).data;
+  const make = (at: (v: number, to: Uint8ClampedArray, k: number) => void, x0: number) => {
+    const out = document.createElement('canvas');
+    out.width = out.height = n;
+    const o = out.getContext('2d')!, img = o.createImageData(n, n);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) at(from[(y * n * 2 + x + x0) * 4], img.data, (y * n + x) * 4);
+    o.putImageData(img, 0, 0);
+    return out;
+  };
+  return {
+    light: make((v, to, k) => { // white where the sun is on it, a cold blue in the shade
+      const d = v - 128;
+      if (d > 0) { to[k] = to[k + 1] = to[k + 2] = 255; to[k + 3] = d * 2.4; } else { to[k] = 104; to[k + 1] = 134; to[k + 2] = 186; to[k + 3] = -d * 1.9; }
+    }, 0),
+    hollows: make((v, to, k) => { to[k + 3] = v; }, n),
+  };
 }
 
 /**
@@ -264,8 +277,9 @@ export function SnowLayer({ ready }: { ready: () => Promise<unknown> }) {
     let alive = true;
     let cleanup = () => {};
 
-    // after the drum has its first pictures, so the snow never delays them
-    ready().then(() => {
+    // after the drum has its first pictures, so the snow never delays them; without its surface it still lies, only smooth
+    const sheet = Math.min(2, window.devicePixelRatio || 1);
+    ready().then(() => (lite ? null : snowSurface(sheet).catch(() => null))).then((surface) => {
       if (!alive) return;
       const ctx = canvas.getContext('2d');
       const fctx = fall.getContext('2d');
@@ -276,7 +290,7 @@ export function SnowLayer({ ready }: { ready: () => Promise<unknown> }) {
       let dpr = 1, cssW = 0, cssH = 0, gw = 0, gh = 0;
       let H = new Float32Array(0), T = new Float32Array(0); // the snow now, and the snow as it first lay
       let grid: HTMLCanvasElement, gctx: CanvasRenderingContext2D, img: ImageData;
-      let grain: CanvasPattern | null = null;
+      let light: CanvasPattern | null = null, hollows: CanvasPattern | null = null;
       const sdpr = Math.min(2, window.devicePixelRatio || 1);
       const sprites = [flakeSprite(sdpr, 0, lite), flakeSprite(sdpr, 1, lite), flakeSprite(sdpr, 2, lite)];
       const glintImg = glintSprite(sdpr);
@@ -436,7 +450,7 @@ export function SnowLayer({ ready }: { ready: () => Promise<unknown> }) {
         grid.width = gw; grid.height = gh;
         gctx = grid.getContext('2d')!;
         img = gctx.createImageData(gw, gh);
-        grain = ctx.createPattern(grainTile(dpr), 'repeat');
+        if (surface) { light = ctx.createPattern(surface.light, 'repeat'); hollows = ctx.createPattern(surface.hollows, 'repeat'); }
         const n = Math.round(Math.min(220, Math.max(70, (cssW * cssH) / 7000)));
         flakes = Array.from({ length: n }, () => newFlake(false));
         glints = Array.from({ length: Math.round(Math.min(320, (cssW * cssH) / 4500)) }, () => ({
@@ -500,9 +514,14 @@ export function SnowLayer({ ready }: { ready: () => Promise<unknown> }) {
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
         ctx.drawImage(grid, sx, sy, sw, sh, (sx - 1) * k, (sy - 1) * k, sw * k, sh * k);
-        if (grain) {
+        if (light && hollows) {
+          ctx.globalCompositeOperation = 'destination-out';
+          ctx.globalAlpha = HOLLOW;
+          ctx.fillStyle = hollows;
+          ctx.fillRect(X, Y, W, Hh);
           ctx.globalCompositeOperation = 'source-atop';
-          ctx.fillStyle = grain;
+          ctx.globalAlpha = LIGHT;
+          ctx.fillStyle = light;
           ctx.fillRect(X, Y, W, Hh);
         }
         ctx.restore();

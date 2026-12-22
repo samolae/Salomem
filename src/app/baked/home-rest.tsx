@@ -115,7 +115,7 @@ export function HomeRest() {
         )}
       </p>
       <div className="mt-5 flex items-center justify-center gap-2 text-[14px] text-[#6e6e6e]">
-        <img {...IMG.logo(experiences[2].logo)} alt="" width="24" height="24" className="h-6 w-6 rounded-full object-cover" />
+        <img {...IMG.logo(experiences.find((e) => e.company === 'Scope')!.logo)} alt="" width="24" height="24" className="h-6 w-6 rounded-full object-cover" />
         {tx('Art Director, Scope', 'არტ დირექტორი, Scope')}
       </div>
     </div>,

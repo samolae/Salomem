@@ -356,7 +356,7 @@ export function ContactContent() {
                     rel="noopener noreferrer"
                     aria-label={tx('Message me on WhatsApp', 'მომწერე WhatsApp-ზე')}
                     title="WhatsApp"
-                    className="tap max-sm:mr-9 inline-flex items-center justify-center h-8 w-8 max-sm:h-10 max-sm:w-10 rounded-md bg-[#25D366] text-white hover:bg-[#1ebe5b] transition-colors outline-none focus-visible:shadow-[0_0_0_2px_#ff4306]"
+                    className="tap max-sm:mr-12 inline-flex items-center justify-center h-8 w-8 max-sm:h-10 max-sm:w-10 max-sm:[&_svg]:h-[22px] max-sm:[&_svg]:w-[22px] rounded-md bg-[#25D366] text-white hover:bg-[#1ebe5b] transition-colors outline-none focus-visible:shadow-[0_0_0_2px_#ff4306]"
                   >
                     <WhatsAppIcon />
                   </a>

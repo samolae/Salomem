@@ -25,10 +25,11 @@ import { WA_URL, WhatsAppGlyph } from './flourish';
 type Size = { w: number; h: number; r: number; f: number; gap: number; icon: number };
 /** width out of the edge, half its height, corner, flare at the root, distance of the arcs, icon */
 const DESK: Size = { w: 56, h: 32, r: 23, f: 34, gap: 11, icon: 22 };
-const PHONE: Size = { w: 44, h: 27, r: 19, f: 27, gap: 9, icon: 19 };
+const PHONE: Size = { w: 58, h: 33, r: 24, f: 32, gap: 11, icon: 27 };
 const GLYPH = 22; // the size the icon is drawn at; it is scaled from there
 const ROUND = 0.56; // how far the curves reach toward their corners (0.55 is a circle)
 const SLOP = 5; // px a press may wander and still be a click
+const ROLL = 14; // the same for a finger, which rolls a little on the glass as it taps; and only up or down counts
 const STEP = 28; // px for one press of an arrow key
 const PLACE = 'samole-tab'; // where this visitor left it: 0 at the top of its range, 1 at the bottom
 const START = 0.46;
@@ -143,7 +144,7 @@ export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
       icons.forEach((g) => { g.style.opacity = String(out); g.setAttribute('transform', `translate(${p(-z.w / 2 - (open ? 0 : clamp(w - z.w, -6, 14) * 0.5), 0)}) scale(${((0.6 + 0.4 * out) * z.icon / GLYPH).toFixed(3)})`); });
       const said = clamp((w - z.w - (wide - z.w) * 0.35) / ((wide - z.w) * 0.6 || 1), 0, 1);
       words.forEach((s) => { s.style.opacity = open ? said.toFixed(3) : '0'; s.setAttribute('x', (-z.w / 2 - z.icon / 2 - 9 + 10 * (1 - said)).toFixed(1)); });
-      a.style.width = `${Math.max(z.w, w).toFixed(1)}px`;
+      a.style.width = `${(Math.max(z.w, w) + (z === PHONE ? 6 : 0)).toFixed(1)}px`; // a finger may also land just beside it
       // over the line between the page and the contact section: black above it, white below
       const split = edge < y + z.h + z.f + 30;
       if (split) sheet.setAttribute('y', (edge - y - 4000).toFixed(2));
@@ -215,8 +216,11 @@ export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
 
     // ---- press, drag, let go ----
     let lastY = 0, lastT = 0, speed = 0;
+    let late = 0;
+    const clicked = () => clearTimeout(late);
     const down = (e: PointerEvent) => {
       if (e.button) return;
+      clearTimeout(late);
       press = true; moved = false; id = e.pointerId; held = e.currentTarget as Element; gx = e.clientX; gy = e.clientY; from = y; pull = 0;
       lastY = e.clientY; lastT = e.timeStamp; speed = 0;
       wake();
@@ -225,7 +229,7 @@ export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
       if (!press || e.pointerId !== id) return;
       const dx = e.clientX - gx, dy = e.clientY - gy;
       if (!moved) {
-        if (Math.hypot(dx, dy) < SLOP) return;
+        if (e.pointerType === 'mouse' ? Math.hypot(dx, dy) < SLOP : Math.abs(dy) < ROLL) return;
         moved = true; from = y; gy = e.clientY;
         try { held.setPointerCapture(id); } catch { /* the pointer is already gone */ }
         el.toggleAttribute('data-drag', true);
@@ -257,6 +261,9 @@ export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
         el.toggleAttribute('data-drag', false);
         document.documentElement.style.cursor = '';
         if (e.pointerType !== 'mouse') setOpenTo(false);
+      } else if (e.type === 'pointerup' && e.pointerType !== 'mouse' && held === a) {
+        // a tap that rolled too far for the browser to call it one still opens the chat
+        late = window.setTimeout(() => a.click(), 120);
       }
       wake();
     };
@@ -313,6 +320,7 @@ export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
     a.addEventListener('focus', focus);
     a.addEventListener('blur', out);
     a.addEventListener('keydown', key);
+    a.addEventListener('click', clicked);
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize);
     return () => {
@@ -328,6 +336,8 @@ export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
       a.removeEventListener('focus', focus);
       a.removeEventListener('blur', out);
       a.removeEventListener('keydown', key);
+      a.removeEventListener('click', clicked);
+      clearTimeout(late);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
     };
@@ -366,7 +376,7 @@ export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
       />
       <style dangerouslySetInnerHTML={{ __html: `
         .et-link, .et-grip { cursor: grab; }
-        .et-link { height: 64px; top: -32px; -webkit-user-drag: none; -webkit-tap-highlight-color: transparent; }
+        .et-link { height: 64px; top: -32px; -webkit-user-drag: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
         .et[data-drag] :is(.et-link, .et-grip) { cursor: grabbing; }
         .et[data-away] .et-grip { display: none; }
         .et-grip-up { width: 30px; height: 36px; top: -68px; }
@@ -386,9 +396,9 @@ export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
         .et:has(.et-link:focus-visible) .et-page > [data-body], .et:has(.et-link:focus-visible) .et-under > [data-body] { stroke: #ff4306; stroke-width: 2.5; }
         @media (min-width: 640px) { .et-sheet { rx: 44px; } }
         @media (max-width: 639px) {
-          .et-link { height: 56px; top: -28px; }
-          .et-grip-up { width: 24px; height: 28px; top: -56px; }
-          .et-grip-down { width: 44px; height: 36px; top: 28px; }
+          /* one large place for the thumb: all of it opens the chat, and a drag up or down moves it */
+          .et-link { height: 96px; top: -48px; }
+          .et-grip { display: none; }
         }
         @media (prefers-reduced-motion: reduce) { .et-arc, .et-page, .et-icon { transition: none; } }
       ` }} />

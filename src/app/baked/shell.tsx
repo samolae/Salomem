@@ -97,6 +97,10 @@ function MobileDock() {
   const bar = useRef<HTMLDivElement>(null);
   const [px, setPx] = useState<number | null>(null); // finger x inside the dock
   const moved = useRef(false);
+  const from = useRef(0);
+  // the menu listens from the next touch on: the end of the tap that opened it would otherwise press whatever has just appeared under the finger
+  const deaf = useRef(false);
+  const unfold = () => { deaf.current = true; setOpen(true); };
   // the last icon does not leave the page: the dock itself becomes the contact menu
   const [open, setOpen] = useState(false);
   const ITEM = 64;
@@ -106,8 +110,10 @@ function MobileDock() {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    const onDown = () => { deaf.current = false; };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('pointerdown', onDown, true);
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('pointerdown', onDown, true); };
   }, [open]);
 
   const near = (x: number | null) => (x == null ? -1 : Math.max(0, Math.min(DOCK.length - 1, Math.floor((x - 8) / ITEM))));
@@ -121,7 +127,7 @@ function MobileDock() {
     <nav aria-label={tx('Primary', 'მთავარი ნავიგაცია')} className="sm:hidden fixed inset-x-0 bottom-0 z-[75] flex justify-center pointer-events-none"
       style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)' }}>
       {/* a tap anywhere else folds the menu back into the dock */}
-      {open && <div className="fixed inset-0 pointer-events-auto" aria-hidden onClick={() => setOpen(false)} />}
+      {open && <div className="fixed inset-0 pointer-events-auto" aria-hidden onClick={() => { if (!deaf.current) setOpen(false); }} />}
       <motion.div
         ref={bar}
         layout
@@ -130,14 +136,15 @@ function MobileDock() {
         transition={spring}
         className="pointer-events-auto relative overflow-hidden bg-[#1c1c1c] border border-white/[0.06] shadow-[0_18px_40px_-12px_rgba(0,0,0,0.55)]"
         style={{ borderRadius: open ? 24 : 26, width: open ? 'min(320px, calc(100vw - 24px))' : undefined, touchAction: open ? 'auto' : 'none' }}
-        onPointerDown={open ? undefined : (e) => { moved.current = false; setPx(local(e)); }}
-        onPointerMove={open ? undefined : (e) => { if (e.pointerType === 'mouse' || e.buttons) { if (px != null && Math.abs(local(e) - px) > 4) moved.current = true; setPx(local(e)); } }}
+        onPointerDown={open ? undefined : (e) => { moved.current = false; from.current = local(e); setPx(from.current); }}
+        onPointerMove={open ? undefined : (e) => { if (e.pointerType === 'mouse' || e.buttons) { if (px != null && Math.abs(local(e) - from.current) > (e.pointerType === 'mouse' ? 4 : 14)) moved.current = true; setPx(local(e)); } }}
         onPointerUp={open ? undefined : (e) => {
           const i = near(local(e));
-          if (moved.current && i >= 0) { if (i === LAST) setOpen(true); else navigate(to(DOCK[i].to)); }
+          if (moved.current && i >= 0) { if (i === LAST) unfold(); else navigate(to(DOCK[i].to)); }
           setPx(null);
         }}
         onPointerLeave={() => setPx(null)}
+        onClickCapture={open ? (e) => { if (deaf.current && e.detail) { e.preventDefault(); e.stopPropagation(); } } : undefined}
         onPointerCancel={() => setPx(null)}
       >
         <AnimatePresence mode="popLayout" initial={false}>
@@ -175,7 +182,7 @@ function MobileDock() {
                 const cls = 'relative flex flex-col items-center justify-center outline-none focus-visible:[&>svg]:text-white';
                 return i === LAST ? (
                   <button key={d.to} type="button" aria-label={tx(d.label, d.ka)} aria-haspopup="menu" aria-expanded={false}
-                    onClick={() => { if (!moved.current) setOpen(true); }} className={cls} style={{ width: ITEM, height: 64 }}>
+                    onClick={() => { if (!moved.current) unfold(); }} className={cls} style={{ width: ITEM, height: 64 }}>
                     {inner}
                   </button>
                 ) : (

@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Link, Outlet, useLocation, useNavigate, useNavigation, useNavigationType } from 'react-router';
+import { Link, Outlet, useBlocker, useLocation, useNavigate, useNavigation, useNavigationType } from 'react-router';
+import { fetchPage } from '../case-routes';
 import { AnimatePresence, m as motion, useReducedMotion } from 'motion/react';
 import { ArrowUp, ArrowUpRight, ChevronLeft, ChevronRight, MessageSquare, House, FolderOpen, Sparkles, Mail, X } from 'lucide-react';
 import { useRef } from 'react';
@@ -81,6 +82,10 @@ function TopNav() {
 
 const depth = (bare: string) => (bare.startsWith('/projects/') ? 2 : bare.startsWith('/work/') ? 1 : 0);
 let stepsBack = false; // the page that comes next was asked for with our own back button
+let fadeThen = (go: () => void) => go(); // the open page fades first, on a phone (SiteShell)
+const LEAVE = 110; // ms the old page takes to fade
+/** where the visitor is going while the old page still fades */
+const Going = createContext<string | null>(null);
 
 /** On a phone, one level down: the way back, where every app has it. It steps aside while the page is read on */
 function BackButton() {
@@ -104,12 +109,12 @@ function BackButton() {
   const back = () => {
     stepsBack = true;
     // from a link in a post there is nothing behind: then it goes up to the work
-    if ((window.history.state as { idx?: number } | null)?.idx) navigate(-1); else navigate(to('/work'));
+    if ((window.history.state as { idx?: number } | null)?.idx) fadeThen(() => navigate(-1)); else navigate(to('/work'));
   };
   return (
     <button type="button" onClick={back} aria-label={tx('Back', 'უკან')} tabIndex={away ? -1 : 0}
       className={`${pillCls(false)} sm:hidden !fixed left-2 z-[70] h-11 w-11 !px-0 ${away ? 'pointer-events-none -translate-y-16 opacity-0' : ''}`}
-      style={{ top: 'calc(env(safe-area-inset-top, 0px) + 8px)', background: '#fff', backdropFilter: 'none', transitionProperty: 'translate, opacity, scale, transform', transitionDuration: '0.3s' }}>
+      style={{ top: 'calc(env(safe-area-inset-top, 0px) + 8px)', background: '#fff', backdropFilter: 'none', transition: 'translate 0.6s var(--soft), opacity 0.25s ease-out, transform 0.4s var(--soft)' }}>
       <ChevronLeft size={22} strokeWidth={1.75} className="-ml-0.5" />
     </button>
   );
@@ -130,7 +135,8 @@ function MobileDock() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   // the icon that was tapped lights up at once, also while its page is still on the way
-  const going = useNavigation().location?.pathname;
+  const fading = useContext(Going);
+  const going = useNavigation().location?.pathname ?? fading;
   const bare = going ? (langOf(going) === 'ka' ? going.replace(/^\/ka/, '') || '/' : going) : here;
   const reduce = useReducedMotion();
   const bar = useRef<HTMLDivElement>(null);
@@ -149,6 +155,8 @@ function MobileDock() {
   // the last icon does not leave the page: the dock itself becomes the contact menu
   const [open, setOpen] = useState(false);
   usePullDown(bar, () => setOpen(false), open);
+  // the WhatsApp tab at the edge steps in while the menu, which has it too, is open (edge-tab.tsx)
+  useEffect(() => { window.dispatchEvent(new CustomEvent('samole:contact', { detail: open })); }, [open]);
   const ITEM = 64;
   const LAST = DOCK.length - 1;
 
@@ -203,7 +211,10 @@ function MobileDock() {
           ) : (
             <motion.div key="row" layout="position" layoutDependency={open}
               initial={{ opacity: 0, filter: 'blur(6px)' }} animate={{ opacity: 1, filter: 'blur(0px)' }} exit={{ opacity: 0, filter: 'blur(6px)' }}
-              transition={fade} className="flex items-end px-2 h-[64px]">
+              transition={fade} className="relative flex items-end px-2 h-[64px]">
+              {/* one dot for all: it glides to the icon that is open */}
+              <span aria-hidden className="absolute left-0 h-1 w-1 rounded-full bg-white/70"
+                style={{ bottom: 14, transform: `translateX(${8 + ITEM * Math.max(0, activeIdx) + ITEM / 2 - 2}px)`, opacity: activeIdx < 0 ? 0 : 1, transition: 'transform 0.65s var(--soft), opacity 0.2s' }} />
               {DOCK.map((d, i) => {
                 const center = 8 + i * ITEM + ITEM / 2;
                 const t = px == null ? 0 : Math.max(0, 1 - Math.abs(px - center) / (ITEM * REACH));
@@ -219,10 +230,10 @@ function MobileDock() {
                     <d.Icon
                       size={24}
                       strokeWidth={1.75}
-                      className={`transition-[transform,color] duration-150 ease-out ${active || i === hovered ? 'text-white' : 'text-[#8b8b8b]'}`}
-                      style={{ transform: `translateY(${-LIFT * k}px) scale(${1 + (MAGNIFY - 1) * k})`, transformOrigin: 'bottom center' }}
+                      className={active || i === hovered ? 'text-white' : 'text-[#8b8b8b]'}
+                      style={{ transition: `transform ${px == null ? '0.6s var(--soft)' : '0.15s ease-out'}, color 0.25s`, transform: `translateY(${-LIFT * k}px) scale(${1 + (MAGNIFY - 1) * k})`, transformOrigin: 'bottom center' }}
                     />
-                    <span className={`mt-1.5 h-1 w-1 rounded-full ${active ? 'bg-white/70' : 'bg-transparent'}`} />
+                    <span className="mt-1.5 h-1 w-1" />
                   </>
                 );
                 const cls = 'relative flex flex-col items-center justify-center outline-none focus-visible:[&>svg]:text-white';
@@ -259,15 +270,15 @@ function DockMenu({ close }: { close: () => void }) {
           <X size={18} />
         </button>
       </div>
-      <a role="menuitem" href={`mailto:${EMAIL}`} onClick={close} className={row}>
+      <a role="menuitem" href={`mailto:${EMAIL}`} onClick={close} className={`${row} row-in`} style={{ ['--i' as string]: 0 }}>
         <span className={icon}><img src="/logos/gmail.svg" alt="" width="22" height="17" className="h-[17px] w-[22px] max-w-none" /></span> {tx('Email', 'იმეილი')}
         <ArrowUpRight size={16} className="ml-auto text-[#6f6f6f]" />
       </a>
-      <a role="menuitem" href={WA_URL} target="_blank" rel="noopener noreferrer" onClick={close} className={row}>
+      <a role="menuitem" href={WA_URL} target="_blank" rel="noopener noreferrer" onClick={close} className={`${row} row-in`} style={{ ['--i' as string]: 1 }}>
         <span className={icon}><WhatsAppGlyph size={21} /></span> WhatsApp
         <ArrowUpRight size={16} className="ml-auto text-[#6f6f6f]" />
       </a>
-      <Link role="menuitem" to={to('/contact')} onClick={close} className={row}>
+      <Link role="menuitem" to={to('/contact')} onClick={close} className={`${row} row-in`} style={{ ['--i' as string]: 2 }}>
         <span className={icon}><MessageSquare size={20} strokeWidth={1.75} /></span> {tx('Contact page', 'კონტაქტის გვერდი')}
         <ChevronRight size={16} className="ml-auto text-[#6f6f6f]" />
       </Link>
@@ -433,6 +444,31 @@ export function SiteShell() {
   const { pathname } = useLocation();
   const { bare } = useI18n();
   const type = useNavigationType();
+  // on a phone the open page fades for a moment before it gives way, and only once its successor is here:
+  // on a slow line it stays as it is until then
+  const soft = useRef(false);
+  const [out, setOut] = useState(false);
+  const blocker = useBlocker(({ currentLocation, nextLocation, historyAction }) =>
+    soft.current && historyAction !== 'POP' && currentLocation.pathname !== nextLocation.pathname);
+  useEffect(() => {
+    if (blocker.state !== 'blocked') return;
+    let t = 0, off = false;
+    void fetchPage(blocker.location.pathname).then(() => {
+      if (off) return;
+      setOut(true);
+      t = window.setTimeout(() => blocker.proceed(), LEAVE);
+    });
+    return () => { off = true; clearTimeout(t); };
+  }, [blocker]);
+  useEffect(() => {
+    soft.current = window.matchMedia('(hover: none) and (max-width: 639px)').matches && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let t = 0;
+    fadeThen = (go) => { if (!soft.current) { go(); return; } setOut(true); t = window.setTimeout(go, LEAVE); };
+    return () => { clearTimeout(t); fadeThen = (go) => go(); };
+  }, []);
+  const [shown, setShown] = useState(pathname);
+  if (shown !== pathname) { setShown(pathname); setOut(false); } // in the same breath as the page itself
+  const leaving = blocker.state === 'unblocked' ? null : blocker.location.pathname;
   const left = useRef<string | null>(null); // the page before this one
   const arrives = useMemo(() => {
     const was = left.current;
@@ -452,9 +488,11 @@ export function SiteShell() {
   }, []);
   return (
     <Framed.Provider value>
-      <Frame>
-        <div key={pathname} className={arrives}><Outlet /></div>
-      </Frame>
+      <Going.Provider value={leaving}>
+        <Frame>
+          <div key={pathname} className={out ? 'page-out' : arrives}><Outlet /></div>
+        </Frame>
+      </Going.Provider>
     </Framed.Provider>
   );
 }

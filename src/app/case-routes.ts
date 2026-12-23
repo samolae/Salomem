@@ -65,3 +65,14 @@ export function preloadRoute(path: string) {
   const load = (caseRoutes as Record<string, () => Promise<unknown>>)[path];
   if (load) load().catch(() => { /* retried on navigation */ });
 }
+
+const PARTS: Record<string, Part> = {
+  '/': 'home', '/work': 'work', '/work/ux-ui': 'cases', '/work/case-studies': 'cases', '/work/social-media-ads': 'ads',
+  '/work/social-media-motion': 'motion', '/services': 'services', '/contact': 'contact',
+};
+/** Everything a page needs to open; settles when it is here, and also when it could not be fetched (the router tries again) */
+export function fetchPage(path: string): Promise<unknown> {
+  const load = (caseRoutes as Record<string, () => Promise<unknown>>)[path];
+  const part = PARTS[path];
+  return (load ? load() : part ? Promise.all([homeRoute(), fetchPart(part)]) : Promise.resolve()).catch(() => {});
+}

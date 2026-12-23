@@ -120,12 +120,17 @@
   .page-push, .page-back { animation: page-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
   @keyframes page-in { from { opacity: 0; } }
 }
-/* On a phone a deeper page comes in from the right and the way out of it from the left, a short way, as in an app */
+/* On a phone one page gives way to the next: the old one fades as soon as it is
+   tapped, the new one settles in its place. A deeper page comes in from the
+   right and the way out of it from the left, a short way, as in an app. */
 @media (prefers-reduced-motion: no-preference) and (hover: none) and (max-width: 639px) {
-  .page-push { animation: page-push 0.36s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
-  .page-back { animation: page-back 0.36s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
-  @keyframes page-push { from { opacity: 0; transform: translateX(56px); } }
-  @keyframes page-back { from { opacity: 0; transform: translateX(-56px); } }
+  .page-in, .page-push, .page-back { animation: page-settle 0.6s var(--soft) backwards, page-in 0.3s ease-out backwards; }
+  .page-in { --from: 0, 10px; }
+  .page-push { --from: 44px, 0; }
+  .page-back { --from: -44px, 0; }
+  .page-out { animation: page-out 0.12s ease-in forwards; }
+  @keyframes page-settle { from { transform: translate(var(--from)); } }
+  @keyframes page-out { to { opacity: 0; } }
 }
 @supports selector(:active-view-transition) {
   :active-view-transition :is(.page-in, .page-push, .page-back) { animation: none; }

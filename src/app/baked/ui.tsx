@@ -72,14 +72,14 @@ function Rise({ children, delay = 0, className = '' }: RevealProps) {
   }, []);
   // under a finger it starts just before it is seen and is there quickly, so a fast swipe never meets an empty place
   const finger = armed === 'finger';
-  const seen = useInView(ref, { once: true, margin: finger ? '0px 0px 90px 0px' : '-40px' });
+  const seen = useInView(ref, { once: true, margin: finger ? '0px 0px 110px 0px' : '-40px' });
   return (
     <motion.div
       ref={ref}
       className={className}
       initial={false}
-      animate={!armed || seen || reduce ? { opacity: 1, y: 0 } : { opacity: 0.001, y: finger ? 12 : 18 }}
-      transition={{ duration: finger ? 0.4 : 0.7, ease: EASE, delay: finger ? 0 : delay }}
+      animate={!armed || seen || reduce ? { opacity: 1, y: 0 } : { opacity: 0.001, y: finger ? 16 : 18 }}
+      transition={{ duration: finger ? 0.6 : 0.7, ease: EASE, delay: finger ? 0 : delay }}
     >
       {children}
     </motion.div>

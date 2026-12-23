@@ -53,10 +53,21 @@
 @media (hover: none) {
   .baked { touch-action: manipulation; }
   .baked :is(a, button, label, [role='button']) { -webkit-tap-highlight-color: transparent; }
-  .baked :is(main, footer) a { transition-property: color, background-color, box-shadow, opacity, scale; }
-  .baked main a:has(img, video):active { scale: 0.985; transition: scale 0.16s ease-out 0.07s; }
+  .baked :is(main, footer) a { transition: color 0.2s, background-color 0.2s, box-shadow 0.2s, opacity 0.35s ease-out, scale 0.6s var(--soft); }
+  .baked main a:has(img, video):active { scale: 0.975; transition: scale 0.2s ease-out 0.06s; }
   .baked :is(main, footer) a:not(:has(img, video)):active { opacity: 0.55; transition: opacity 0.1s linear 0.05s; }
 }
 @media (display-mode: standalone) {
   html { overscroll-behavior-y: none; }
+}
+
+/* The curve of everything that settles: a real spring where the browser can draw one */
+:root { --soft: cubic-bezier(0.22, 1, 0.36, 1); }
+@supports (transition-timing-function: linear(0, 1)) {
+  :root { --soft: linear(0, 0.048, 0.158, 0.295, 0.436, 0.565, 0.678, 0.77, 0.843, 0.899, 0.94, 0.968, 0.988, 1, 1.007, 1.01, 1.011, 1.011, 1.01, 1.008, 1.007, 1.005, 1.004, 1.003, 1.002, 1.001, 1.001, 1, 1); }
+}
+/* the rows of the contact menu come up one after another */
+@media (prefers-reduced-motion: no-preference) {
+  .row-in { animation: row-in 0.55s var(--soft) calc(var(--i) * 45ms + 40ms) backwards; }
+  @keyframes row-in { from { opacity: 0; transform: translateY(16px); } }
 }

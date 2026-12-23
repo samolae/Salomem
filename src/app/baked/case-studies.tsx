@@ -313,6 +313,14 @@ export function CaseGrid({ initialTag }: { initialTag?: string }) {
   // disciplines only, as on the reference; sectors stay on the cards
   const tags = useMemo(() => FILTERS.filter((f) => STUDIES.some((s) => s.tags.some((t) => t.en === f))), []);
   const shown = filter ? STUDIES.filter((s) => s.tags.some((t) => t.en === filter)) : STUDIES;
+  // a new choice settles in, it does not just switch
+  const grid = useRef<HTMLElement>(null), was = useRef(filter);
+  useEffect(() => {
+    if (was.current === filter) return;
+    was.current = filter;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    grid.current?.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 450, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+  }, [filter]);
   const label = (en: string) => { const t = STUDIES.flatMap((s) => s.tags).find((x) => x.en === en); return t ? tx(t.en, t.ka) : en; };
   const pick = (t: string | null) => {
     setFilter(t);
@@ -326,7 +334,7 @@ export function CaseGrid({ initialTag }: { initialTag?: string }) {
       <GooeyFilter tags={tags} value={filter} onChange={pick} label={label} count={shown.length}
         unit={(n) => tx(n === 1 ? 'case' : 'cases', 'ქეისი')} allLabel={tx('Show all cases', 'ყველა ქეისის ჩვენება')} />
 
-      <section aria-label={tx('Case studies', 'ქეისები')} className="px-1.5 grid grid-cols-1 md:grid-cols-2 gap-x-1.5 gap-y-12">
+      <section ref={grid} aria-label={tx('Case studies', 'ქეისები')} className="px-1.5 grid grid-cols-1 md:grid-cols-2 gap-x-1.5 gap-y-12">
         {shown.map((s) => (
           <Reveal key={s.to}>
             <CaseLink to={s.to} cardId={`cases-${s.title.toLowerCase()}`} className="group block">

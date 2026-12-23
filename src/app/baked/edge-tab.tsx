@@ -19,7 +19,9 @@ import { WA_URL, WhatsAppGlyph } from './flourish';
  * round sticker, the dots of a case study) it makes room for, and comes back after.
  *
  * On the home page it waits inside the edge until the first section, which has
- * its own WhatsApp button, has gone by. On every other page it is there at once.
+ * its own WhatsApp button, has gone by; on a phone also on the contact page and
+ * while the bar's contact menu is open, which both have one too. It draws back
+ * into the edge and grows out of it again. On every other page it is there at once.
  */
 
 type Size = { w: number; h: number; r: number; f: number; gap: number; icon: number };
@@ -76,7 +78,8 @@ function outline(z: Size, w: number, lag: number) {
 
 export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
   const { tx, bare } = useI18n();
-  const home0 = bare === '/';
+  const at = useRef(bare); at.current = bare;
+  const turn = useRef<(() => void) | null>(null);
   // drawn only in the browser: where it stands depends on the screen and on the visitor.
   // On every page after the first it is there from the start, so it does not blink as one page turns into the next
   const [on, setOn] = useState(arrived);
@@ -172,8 +175,9 @@ export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
     const still = () => Math.abs(goal - y) + Math.abs(n - y) + Math.abs(target() - w) < 0.15 && Math.abs(vy) + Math.abs(vn) + Math.abs(vw) < 3;
     const target = () => (away ? 0 : (open && !moved ? wide : z.w + pull) - (press && !moved ? 4 : 0));
     /** the first section of the home page is still on screen */
-    const first = () => home0 && window.scrollY < window.innerHeight * 0.8;
-    const hide = (v: boolean) => {
+    const first = () => (at.current === '/' && window.scrollY < window.innerHeight * 0.8) || (at.current === '/contact' && small.matches);
+    let menu = false; // the contact menu of the bar is open: it has WhatsApp too, so the tab draws back into the edge
+    const hide = (v: boolean, quietly = false) => {
       if (v === away) return;
       away = v;
       // out of reach of the pointer and the keyboard while it is in
@@ -181,7 +185,7 @@ export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
       a.tabIndex = v ? -1 : 0;
       if (v) { open = false; el.toggleAttribute('data-open', false); }
       el.toggleAttribute('data-away', v);
-      if (!v) nudge();
+      if (!v && !quietly) nudge();
       wake();
     };
     /** as it comes out it rocks once along the edge, both arcs showing: this is something that can be moved */
@@ -286,7 +290,7 @@ export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
     let tick = 0, rest = 0, toned = 0;
     const look = () => {
       const was = edge, at = goal, now = performance.now();
-      readEdge(); settle(); hide(first());
+      readEdge(); settle(); hide(menu || first());
       if (now - toned > 90) { toned = now; tone(); }
       if (Math.min(was, edge) < y + 200) draw();
       if (goal !== at) wake();
@@ -296,6 +300,8 @@ export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
       clearTimeout(rest);
       rest = window.setTimeout(look, 450); // things that slide in at the side once the page has moved
     };
+    turn.current = look;
+    const onMenu = (e: Event) => { menu = !!(e as CustomEvent).detail; hide(menu || first(), true); };
     const onResize = () => { measure(); readEdge(); settle(); tone(); wake(); };
     const ro = new ResizeObserver(onResize); // the word gets its font late, the page grows as it loads
     ro.observe(w0);
@@ -321,6 +327,7 @@ export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
     a.addEventListener('blur', out);
     a.addEventListener('keydown', key);
     a.addEventListener('click', clicked);
+    window.addEventListener('samole:contact', onMenu);
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize);
     return () => {
@@ -338,10 +345,16 @@ export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
       a.removeEventListener('keydown', key);
       a.removeEventListener('click', clicked);
       clearTimeout(late);
+      window.removeEventListener('samole:contact', onMenu);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
     };
-  }, [on, page, home0]);
+  }, [on, page]);
+  // another page: it steps in or out, and looks at what it stands on once the page has settled
+  useEffect(() => {
+    const t = [30, 400, 900].map((ms) => window.setTimeout(() => turn.current?.(), ms));
+    return () => t.forEach(clearTimeout);
+  }, [bare]);
 
   if (!on) return null;
   const label = tx("Let's chat", 'მომწერე');

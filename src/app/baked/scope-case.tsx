@@ -401,6 +401,8 @@ export function ScopeCase() {
 
         {/* ── Hero ─────────────────────────────────────────────────────── */}
         <header className="px-1.5">
+          {/* the title on the page is the drawn logo; search engines and screen readers get it in words */}
+          <h1 className="sr-only">{tx('Scope: logo and visual identity', 'Scope: ლოგო და ვიზუალური იდენტობა')}</h1>
           <div className="relative flex h-[calc(100svh-64px)] min-h-[520px] flex-col overflow-hidden rounded-[4px] text-white" style={{ background: INK }}>
             <div className="flex items-start justify-between p-4 sm:p-6 text-[13px]">
               <span aria-hidden />

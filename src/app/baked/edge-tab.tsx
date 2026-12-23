@@ -22,12 +22,19 @@ import { WA_URL, WhatsAppGlyph } from './flourish';
  * its own WhatsApp button, has gone by; on a phone also on the contact page and
  * while the bar's contact menu is open, which both have one too. It draws back
  * into the edge and grows out of it again. On every other page it is there at once.
+ *
+ * On a phone it takes up a seventh of the width, and text runs under it. So it
+ * is small while the page moves and grows back when the page rests, unless it
+ * would then stand on something to read: there it stays small, and slips in
+ * between the lines when they reach that far to the edge.
  */
 
 type Size = { w: number; h: number; r: number; f: number; gap: number; icon: number };
 /** width out of the edge, half its height, corner, flare at the root, distance of the arcs, icon */
 const DESK: Size = { w: 56, h: 32, r: 23, f: 34, gap: 11, icon: 22 };
 const PHONE: Size = { w: 58, h: 33, r: 24, f: 32, gap: 11, icon: 27 };
+const SLIM = 24; // how far the small one stands out, on a phone: about the margin of the page
+const SLIP = 56; // how far the small one may move off its place to clear a line of text
 const GLYPH = 22; // the size the icon is drawn at; it is scaled from there
 const ROUND = 0.56; // how far the curves reach toward their corners (0.55 is a circle)
 const SLOP = 5; // px a press may wander and still be a click
@@ -79,7 +86,8 @@ function outline(z: Size, w: number, lag: number) {
 export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
   const { tx, bare } = useI18n();
   const at = useRef(bare); at.current = bare;
-  const turn = useRef<(() => void) | null>(null);
+  const turn = useRef<((settled: boolean) => void) | null>(null);
+  const turnedAt = useRef(0);
   // drawn only in the browser: where it stands depends on the screen and on the visitor.
   // On every page after the first it is there from the start, so it does not blink as one page turns into the next
   const [on, setOn] = useState(arrived);
@@ -103,7 +111,7 @@ export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
     let z = DESK, lo = 0, hi = 0, wide = 0; // sizes, its range, and its width with the word out
     let home = 0, goal = 0; // where it was left, and the nearest place to that which is free
     let y = 0, vy = 0, n = 0, vn = 0, w = 0, vw = 0; // the body, its root, how far it stands out
-    let open = false, press = false, moved = false, pull = 0, away = false;
+    let open = false, press = false, moved = false, pull = 0, away = false, slim = false, slip = 0;
     let gx = 0, gy = 0, from = 0, id = -1, held: Element = a;
     let raf = 0, prev = 0, edge = 1e6, shownSplit = false;
 
@@ -120,7 +128,7 @@ export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
     /** the nearest free place to where it was left */
     const settle = () => {
       const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
-      goal = home;
+      goal = clamp(home + slip, lo, hi);
       const taken: [number, number][] = [];
       document.querySelectorAll('[data-edge]').forEach((o) => {
         const r = o.getBoundingClientRect();
@@ -143,11 +151,15 @@ export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
       bodies.forEach((b) => b.setAttribute('d', o.body));
       ups.forEach((b) => b.setAttribute('d', o.up));
       downs.forEach((b) => b.setAttribute('d', o.down));
-      const out = clamp((w / z.w - 0.55) / 0.4, 0, 1);
-      icons.forEach((g) => { g.style.opacity = String(out); g.setAttribute('transform', `translate(${p(-z.w / 2 - (open ? 0 : clamp(w - z.w, -6, 14) * 0.5), 0)}) scale(${((0.6 + 0.4 * out) * z.icon / GLYPH).toFixed(3)})`); });
+      // on a phone the icon grows and shrinks with the drop; elsewhere it comes in when the drop is nearly out
+      const phone = z === PHONE, k = clamp(w / z.w, 0, 1);
+      const out = phone ? clamp((k - 0.2) / 0.16, 0, 1) : clamp((k - 0.55) / 0.4, 0, 1);
+      const size = phone ? 0.27 + 0.73 * k : 0.6 + 0.4 * out;
+      const ix = phone && w < z.w ? -w / 2 : -z.w / 2 - (open ? 0 : clamp(w - z.w, -6, 14) * 0.5);
+      icons.forEach((g) => { g.style.opacity = String(out); g.setAttribute('transform', `translate(${p(ix, 0)}) scale(${(size * z.icon / GLYPH).toFixed(3)})`); });
       const said = clamp((w - z.w - (wide - z.w) * 0.35) / ((wide - z.w) * 0.6 || 1), 0, 1);
       words.forEach((s) => { s.style.opacity = open ? said.toFixed(3) : '0'; s.setAttribute('x', (-z.w / 2 - z.icon / 2 - 9 + 10 * (1 - said)).toFixed(1)); });
-      a.style.width = `${(Math.max(z.w, w) + (z === PHONE ? 6 : 0)).toFixed(1)}px`; // a finger may also land just beside it
+      a.style.width = `${(slim && !press ? 38 : Math.max(z.w, w) + (phone ? 6 : 0)).toFixed(1)}px`; // a finger may also land just beside it
       // over the line between the page and the contact section: black above it, white below
       const split = edge < y + z.h + z.f + 30;
       if (split) sheet.setAttribute('y', (edge - y - 4000).toFixed(2));
@@ -173,7 +185,7 @@ export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
     };
 
     const still = () => Math.abs(goal - y) + Math.abs(n - y) + Math.abs(target() - w) < 0.15 && Math.abs(vy) + Math.abs(vn) + Math.abs(vw) < 3;
-    const target = () => (away ? 0 : (open && !moved ? wide : z.w + pull) - (press && !moved ? 4 : 0));
+    const target = () => (away ? 0 : slim && !press ? SLIM : (open && !moved ? wide : z.w + pull) - (press && !moved ? 4 : 0));
     /** the first section of the home page is still on screen */
     const first = () => (at.current === '/' && window.scrollY < window.innerHeight * 0.8) || (at.current === '/contact' && small.matches);
     let menu = false; // the contact menu of the bar is open: it has WhatsApp too, so the tab draws back into the edge
@@ -198,6 +210,55 @@ export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
       hint = window.setTimeout(() => el.toggleAttribute('data-hint', false), 1300);
     };
 
+    /** the lines of text and the fields at the edge, from `a` to `b` down the screen: [right end, top, bottom] */
+    const texts = (a: number, b: number) => {
+      const vw = document.documentElement.clientWidth, met = new Set<Element>(), out: [number, number, number][] = [];
+      const add = (r: DOMRect) => { if (r.width > 1 && r.right > vw - z.w && r.left < vw) out.push([r.right, r.top, r.bottom]); };
+      for (let yy = a; yy <= b; yy += 10) for (const x of [vw - z.w + 2, vw - 38, vw - 20, vw - 9]) {
+        // more than the topmost: on a card the link lies over the words
+        document.elementsFromPoint(x, yy).filter((o) => !el.contains(o)).slice(0, 4).forEach((o) => met.add(o));
+      }
+      for (const q of met) {
+        if (q.matches('input, textarea, select')) { add(q.getBoundingClientRect()); continue; }
+        for (const c of q.childNodes) {
+          if (c.nodeType !== Node.TEXT_NODE || !c.textContent?.trim()) continue;
+          const g = document.createRange(); g.selectNodeContents(c);
+          for (const r of g.getClientRects()) add(r);
+        }
+      }
+      return out;
+    };
+    const setSlim = (v: boolean) => {
+      if (v === slim) return;
+      slim = v; el.toggleAttribute('data-slim', v);
+      wake();
+    };
+    /**
+     * The page rests: back to its size, if there is room for it. If not it stays
+     * small, and slips a little up or down when even so it would stand on a line.
+     */
+    const rested = () => {
+      restY = window.scrollY;
+      if (press) return;
+      slip = 0; settle();
+      if (!small.matches || away) { setSlim(false); return wake(); }
+      const vw = document.documentElement.clientWidth, tall = z.h + z.f * 0.5, low = 26;
+      const all = texts(goal - SLIP - low, goal + SLIP + low);
+      const free = (at: number, wd: number, half: number) => !all.some(([end, t, b]) => end > vw - wd && b > at - half && t < at + half);
+      if (free(goal, z.w, tall)) setSlim(false);
+      else {
+        setSlim(true);
+        for (let d = 0; d <= SLIP; d += 4) {
+          const at = [goal - d, goal + d].find((v) => v >= lo && v <= hi && free(v, SLIM, low));
+          if (at != null) { slip = at - goal; break; }
+        }
+        settle();
+      }
+      tone();
+      wake();
+    };
+    let restY = window.scrollY;
+
     const frame = (now: number) => {
       raf = 0;
       let dt = prev ? Math.min(0.04, (now - prev) / 1000) : 0.016;
@@ -208,7 +269,7 @@ export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
         const h = Math.min(dt, 1 / 240);
         if (!(press && moved)) { vy += ((goal - y) * 300 - vy * 27) * h; y += vy * h; }
         vn += ((y - n) * 230 - vn * 15) * h; n += vn * h; // the root: loose, it swings past once
-        vw += ((target() - w) * 340 - vw * 24) * h; w += vw * h;
+        vw += (z === PHONE ? (target() - w) * 240 - vw * 25 : (target() - w) * 340 - vw * 24) * h; w += vw * h;
       }
       if (w < 0) { w = 0; vw = 0; }
       draw();
@@ -234,7 +295,7 @@ export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
       const dx = e.clientX - gx, dy = e.clientY - gy;
       if (!moved) {
         if (e.pointerType === 'mouse' ? Math.hypot(dx, dy) < SLOP : Math.abs(dy) < ROLL) return;
-        moved = true; from = y; gy = e.clientY;
+        moved = true; from = y; gy = e.clientY; slip = 0;
         try { held.setPointerCapture(id); } catch { /* the pointer is already gone */ }
         el.toggleAttribute('data-drag', true);
         document.documentElement.style.cursor = 'grabbing';
@@ -261,6 +322,7 @@ export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
         home = clamp(y + clamp(vy * 0.05, -28, 28), lo, hi); // it glides on a little, and stays about where it was let go
         keepPlace((home - lo) / (hi - lo));
         settle(); tone();
+        window.setTimeout(rested, 500);
         moved = false;
         el.toggleAttribute('data-drag', false);
         document.documentElement.style.cursor = '';
@@ -298,10 +360,12 @@ export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
     const onScroll = () => {
       if (!tick) tick = requestAnimationFrame(() => { tick = 0; look(); });
       clearTimeout(rest);
-      rest = window.setTimeout(look, 450); // things that slide in at the side once the page has moved
+      rest = window.setTimeout(() => { look(); rested(); }, 450); // things that slide in at the side once the page has moved
+      // not for a hair's breadth, and not for the jump to the top of a page that has just opened
+      if (small.matches && !press && Math.abs(window.scrollY - restY) > 16 && performance.now() - turnedAt.current > 700) { slip = 0; setSlim(true); }
     };
-    turn.current = look;
-    const onMenu = (e: Event) => { menu = !!(e as CustomEvent).detail; hide(menu || first(), true); };
+    turn.current = (settled) => { look(); if (settled) rested(); };
+    const onMenu = (e: Event) => { menu = !!(e as CustomEvent).detail; hide(menu || first(), true); if (!menu) rested(); };
     const onResize = () => { measure(); readEdge(); settle(); tone(); wake(); };
     const ro = new ResizeObserver(onResize); // the word gets its font late, the page grows as it loads
     ro.observe(w0);
@@ -310,10 +374,10 @@ export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
     measure(); readEdge(); settle();
     y = n = goal;
     tone();
-    let t = 0, turned: number[] = [];
-    const show = () => { arrived = true; el.style.visibility = 'visible'; if (reduce) { w = target(); draw(); } if (!away) nudge(); wake(); };
+    let t = 0, hello = 0, turned: number[] = [];
+    const show = () => { arrived = true; el.style.visibility = 'visible'; if (reduce) { w = target(); draw(); } if (!away) nudge(); wake(); hello = window.setTimeout(rested, 2600); }; // it shows itself whole first
     hide(first());
-    if (arrived) { w = target(); el.style.visibility = 'visible'; draw(); turned = [680, 1100, 1800].map((ms) => window.setTimeout(look, ms)); } // the page is still turning: what it stands on can be seen only when that is over
+    if (arrived) { w = target(); el.style.visibility = 'visible'; draw(); turned = [680, 1100, 1800].map((ms) => window.setTimeout(() => turn.current?.(ms > 700), ms)); } // the page is still turning: what it stands on can be seen only when that is over
     else { draw(); t = window.setTimeout(show, 1400); }
 
     const holds = [a, ...grips.current.filter((s): s is HTMLSpanElement => !!s)];
@@ -331,7 +395,7 @@ export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize);
     return () => {
-      cancelAnimationFrame(raf); cancelAnimationFrame(tick); clearTimeout(t); clearTimeout(rest); turned.forEach(clearTimeout); ro.disconnect();
+      cancelAnimationFrame(raf); cancelAnimationFrame(tick); clearTimeout(t); clearTimeout(hello); clearTimeout(rest); turned.forEach(clearTimeout); ro.disconnect();
       document.documentElement.style.cursor = '';
       clearTimeout(hint);
       holds.forEach((s) => s.removeEventListener('pointerdown', down as EventListener));
@@ -352,7 +416,8 @@ export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
   }, [on, page]);
   // another page: it steps in or out, and looks at what it stands on once the page has settled
   useEffect(() => {
-    const t = [30, 400, 900].map((ms) => window.setTimeout(() => turn.current?.(), ms));
+    turnedAt.current = performance.now();
+    const t = [30, 400, 900].map((ms) => window.setTimeout(() => turn.current?.(ms > 700), ms));
     return () => t.forEach(clearTimeout);
   }, [bare]);
 
@@ -405,13 +470,15 @@ export function EdgeTab({ page }: { page: RefObject<HTMLElement | null> }) {
         .et-arc { transition: opacity .25s ease, translate .35s cubic-bezier(.22,1,.36,1); }
         .et-up { opacity: 0; translate: 0 8px; }
         .et:is([data-open], [data-drag], [data-hint]) .et-up, .et:has(.et-grip:hover) .et-up { opacity: 1; translate: 0 0; }
-        .et[data-away] .et-arc { opacity: 0 !important; }
+        .et:is([data-away], [data-slim]) .et-arc { opacity: 0 !important; }
         .et:has(.et-link:focus-visible) .et-page > [data-body], .et:has(.et-link:focus-visible) .et-under > [data-body] { stroke: #ff4306; stroke-width: 2.5; }
         @media (min-width: 640px) { .et-sheet { rx: 44px; } }
         @media (max-width: 639px) {
           /* one large place for the thumb: all of it opens the chat, and a drag up or down moves it */
           .et-link { height: 96px; top: -48px; }
           .et-grip { display: none; }
+          /* the small one takes no more of the page than it needs */
+          .et[data-slim] .et-link { height: 64px; top: -32px; }
         }
         @media (prefers-reduced-motion: reduce) { .et-arc, .et-page, .et-icon { transition: none; } }
       ` }} />

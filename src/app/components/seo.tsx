@@ -102,7 +102,8 @@ export function SEO({
       <meta name="twitter:image" content={absoluteImage} />
 
       {/* ─── Theme ─────────────────────────────────────────── */}
-      <meta name="theme-color" content="#0a0a0c" />
+      {/* the browser's own bar takes the colour of the page; on a dark one shell.tsx changes it */}
+      <meta name="theme-color" content="#ffffff" />
       <meta name="color-scheme" content="dark" />
 
       {/* ─── JSON-LD ───────────────────────────────────────── */}

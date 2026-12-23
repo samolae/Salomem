@@ -11,6 +11,13 @@ const places: Record<string, number> = (() => {
   try { return JSON.parse(sessionStorage.getItem(STORE) || '{}'); } catch { return {}; }
 })();
 
+/*
+ * On a phone the first level of the site works like the tabs of an app: the bar
+ * at the bottom brings each one back at the place it was left (baked/shell.tsx).
+ */
+const TABS = new Set(['/', '/work', '/services', '/contact']);
+const tabs: Record<string, number> = {};
+
 const jump = (y: number) => window.scrollTo({ top: y, left: 0, behavior: 'instant' });
 
 /**
@@ -21,7 +28,7 @@ const jump = (y: number) => window.scrollTo({ top: y, left: 0, behavior: 'instan
  * Also handles deep-link `?section=` scrolling.
  */
 export function ScrollToTopLayout() {
-  const { pathname, search, key } = useLocation();
+  const { pathname, search, key, state } = useLocation();
   const type = useNavigationType();
   const isFirst = useRef(true);
   const prevPathname = useRef(pathname);
@@ -31,7 +38,10 @@ export function ScrollToTopLayout() {
   useEffect(() => {
     const s = window.history;
     s.scrollRestoration = 'manual';
-    const onScroll = () => { places[now.current] = window.scrollY; };
+    const onScroll = () => {
+      places[now.current] = window.scrollY;
+      if (TABS.has(prevPathname.current)) tabs[prevPathname.current] = window.scrollY;
+    };
     const onHide = () => {
       s.scrollRestoration = 'auto'; // a reload stays where it was
       try { sessionStorage.setItem(STORE, JSON.stringify(places)); } catch { /* private mode */ }
@@ -62,7 +72,7 @@ export function ScrollToTopLayout() {
     // Only on actual route changes (a filter in the address is not one)
     if (prevPathname.current === pathname) return;
     prevPathname.current = pathname;
-    const y = type === 'POP' ? places[key] ?? 0 : 0;
+    const y = type === 'POP' ? places[key] ?? 0 : (state as { tab?: boolean } | null)?.tab ? tabs[pathname] ?? 0 : 0;
     jump(y);
     if (y < 1) return;
     // parts of the page that take their height a moment later: hold the place until it can be reached, or a hand takes over
@@ -76,7 +86,7 @@ export function ScrollToTopLayout() {
     HANDS.forEach((e) => window.addEventListener(e, stop, { passive: true }));
     raf = requestAnimationFrame(hold);
     return stop;
-  }, [pathname, key, type]);
+  }, [pathname, key, type, state]);
 
   // Deep-link section scrolling via ?section=
   useEffect(() => {

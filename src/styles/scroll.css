@@ -44,3 +44,19 @@
   .tap { position: relative; }
   .tap::after { content: ''; position: absolute; inset: -12px -4px; }
 }
+
+/*
+ * Under a finger things answer the way they do in an app: what is pressed gives
+ * a little or dims, a moment after the touch, so a finger that only scrolls by
+ * sets nothing off. No grey flash of the browser, no zoom on a double tap.
+ */
+@media (hover: none) {
+  .baked { touch-action: manipulation; }
+  .baked :is(a, button, label, [role='button']) { -webkit-tap-highlight-color: transparent; }
+  .baked :is(main, footer) a { transition-property: color, background-color, box-shadow, opacity, scale; }
+  .baked main a:has(img, video):active { scale: 0.985; transition: scale 0.16s ease-out 0.07s; }
+  .baked :is(main, footer) a:not(:has(img, video)):active { opacity: 0.55; transition: opacity 0.1s linear 0.05s; }
+}
+@media (display-mode: standalone) {
+  html { overscroll-behavior-y: none; }
+}

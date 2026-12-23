@@ -35,6 +35,14 @@ window.addEventListener('load', () => { setTimeout(() => { try { sessionStorage.
 startBlurUp();
 startAnalytics();
 
+// Opened from the home screen the site has the whole glass, down to the line at
+// the bottom of an iPhone; the bar then keeps clear of it (safe-area insets)
+if (window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone) {
+  document.querySelector('meta[name="viewport"]')?.setAttribute('content', 'width=device-width, initial-scale=1.0, viewport-fit=cover');
+}
+// nobody is asked to install anything: it is there for those who look for it
+window.addEventListener('beforeinstallprompt', (e) => e.preventDefault());
+
 async function boot() {
   // motion's features: a separate script, requested right away (every page
   // also modulepreloads it) and in place before the first render

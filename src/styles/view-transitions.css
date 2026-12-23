@@ -117,10 +117,18 @@
    Where a card grows into its page the browser does the turning by itself. */
 @media (prefers-reduced-motion: no-preference) {
   .page-in { animation: page-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+  .page-push, .page-back { animation: page-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
   @keyframes page-in { from { opacity: 0; } }
 }
+/* On a phone a deeper page comes in from the right and the way out of it from the left, a short way, as in an app */
+@media (prefers-reduced-motion: no-preference) and (hover: none) and (max-width: 639px) {
+  .page-push { animation: page-push 0.36s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+  .page-back { animation: page-back 0.36s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+  @keyframes page-push { from { opacity: 0; transform: translateX(56px); } }
+  @keyframes page-back { from { opacity: 0; transform: translateX(-56px); } }
+}
 @supports selector(:active-view-transition) {
-  :active-view-transition .page-in { animation: none; }
+  :active-view-transition :is(.page-in, .page-push, .page-back) { animation: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

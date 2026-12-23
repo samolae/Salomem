@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, Outlet, useLocation, useNavigate, useNavigation, useNavigationType } from 'react-router';
 import { AnimatePresence, m as motion, useReducedMotion } from 'motion/react';
-import { ArrowUp, ArrowUpRight, ChevronRight, MessageSquare, House, FolderOpen, Sparkles, Mail, X } from 'lucide-react';
+import { ArrowUp, ArrowUpRight, ChevronLeft, ChevronRight, MessageSquare, House, FolderOpen, Sparkles, Mail, X } from 'lucide-react';
 import { useRef } from 'react';
 import { T, pillCls } from './ui';
 import { fetchParts } from './parts';
@@ -14,6 +14,7 @@ import { ContactSticker } from './contact-sticker';
 import { EdgeTab } from './edge-tab';
 import { OutArrow } from '../components/arrows';
 import { softScroll } from '../lib/soft-scroll';
+import { usePullDown } from '../lib/pull-down';
 import { SPRING } from '../lib/motion';
 
 /* ── Reduced motion, for everything on the page that moves by itself ── */
@@ -76,6 +77,44 @@ function TopNav() {
   );
 }
 
+/* ── How deep a page lies: 0 for the tabs of the bar, then the galleries, then the cases ── */
+
+const depth = (bare: string) => (bare.startsWith('/projects/') ? 2 : bare.startsWith('/work/') ? 1 : 0);
+let stepsBack = false; // the page that comes next was asked for with our own back button
+
+/** On a phone, one level down: the way back, where every app has it. It steps aside while the page is read on */
+function BackButton() {
+  const { tx, to, bare } = useI18n();
+  const navigate = useNavigate();
+  const [away, setAway] = useState(false);
+  const inner = depth(bare) > 0;
+  useEffect(() => {
+    setAway(false);
+    if (!inner) return;
+    let from = window.scrollY, down = false;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (y > from === down) { if (Math.abs(y - from) > 28) { setAway(down && y > 90); from = y; } } else { down = y > from; from = y; }
+      if (y < 60) setAway(false);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [bare, inner]);
+  if (!inner) return null;
+  const back = () => {
+    stepsBack = true;
+    // from a link in a post there is nothing behind: then it goes up to the work
+    if ((window.history.state as { idx?: number } | null)?.idx) navigate(-1); else navigate(to('/work'));
+  };
+  return (
+    <button type="button" onClick={back} aria-label={tx('Back', 'უკან')} tabIndex={away ? -1 : 0}
+      className={`${pillCls(false)} sm:hidden !fixed left-2 z-[70] h-11 w-11 !px-0 ${away ? 'pointer-events-none -translate-y-16 opacity-0' : ''}`}
+      style={{ top: 'calc(env(safe-area-inset-top, 0px) + 8px)', background: '#fff', backdropFilter: 'none', transitionProperty: 'translate, opacity, scale, transform', transitionDuration: '0.3s' }}>
+      <ChevronLeft size={22} strokeWidth={1.75} className="-ml-0.5" />
+    </button>
+  );
+}
+
 /* ── Mobile dock: icons swell toward the finger, the nearest most ──── */
 
 const DOCK = [
@@ -101,8 +140,15 @@ function MobileDock() {
   // the menu listens from the next touch on: the end of the tap that opened it would otherwise press whatever has just appeared under the finger
   const deaf = useRef(false);
   const unfold = () => { deaf.current = true; setOpen(true); };
+  /** a tab: it comes back where it was left, and the one that is open already goes to its top */
+  const tab = (i: number) => {
+    const path = to(DOCK[i].to);
+    if (pathname === path) window.scrollTo({ top: 0, behavior: reduce ? 'instant' : 'smooth' });
+    else navigate(path, { state: { tab: true } });
+  };
   // the last icon does not leave the page: the dock itself becomes the contact menu
   const [open, setOpen] = useState(false);
+  usePullDown(bar, () => setOpen(false), open);
   const ITEM = 64;
   const LAST = DOCK.length - 1;
 
@@ -135,12 +181,12 @@ function MobileDock() {
         layoutDependency={open}
         transition={spring}
         className="pointer-events-auto relative overflow-hidden bg-[#1c1c1c] border border-white/[0.06] shadow-[0_18px_40px_-12px_rgba(0,0,0,0.55)]"
-        style={{ borderRadius: open ? 24 : 26, width: open ? 'min(320px, calc(100vw - 24px))' : undefined, touchAction: open ? 'auto' : 'none' }}
+        style={{ borderRadius: open ? 24 : 26, width: open ? 'min(320px, calc(100vw - 24px))' : undefined, touchAction: 'none' }}
         onPointerDown={open ? undefined : (e) => { moved.current = false; from.current = local(e); setPx(from.current); }}
         onPointerMove={open ? undefined : (e) => { if (e.pointerType === 'mouse' || e.buttons) { if (px != null && Math.abs(local(e) - from.current) > (e.pointerType === 'mouse' ? 4 : 14)) moved.current = true; setPx(local(e)); } }}
         onPointerUp={open ? undefined : (e) => {
           const i = near(local(e));
-          if (moved.current && i >= 0) { if (i === LAST) unfold(); else navigate(to(DOCK[i].to)); }
+          if (moved.current && i >= 0) { if (i === LAST) unfold(); else tab(i); }
           setPx(null);
         }}
         onPointerLeave={() => setPx(null)}
@@ -187,7 +233,7 @@ function MobileDock() {
                   </button>
                 ) : (
                   <Link key={d.to} to={to(d.to)} aria-label={tx(d.label, d.ka)} aria-current={active ? 'page' : undefined}
-                    onClick={(e) => { if (moved.current) e.preventDefault(); }} className={cls} style={{ width: ITEM, height: 64 }}>
+                    onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); if (!moved.current) tab(i); }} className={cls} style={{ width: ITEM, height: 64 }}>
                     {inner}
                   </Link>
                 );
@@ -378,15 +424,24 @@ export function BakedShell({ children }: { children: ReactNode }) {
 /**
  * The frame as a route around the light pages: the bar, the WhatsApp tab and
  * the footer stay where they are while the page between them changes. A page
- * that is opened comes up in one short breath; the way back is instant, at the
- * place it was left (components/scroll-to-top.tsx).
+ * that is opened comes up in one short breath, on a phone from the right when
+ * it lies deeper and from the left when the back button leads out of it; the
+ * browser's own way back is instant. Both return to the place that was left
+ * (components/scroll-to-top.tsx).
  */
 export function SiteShell() {
   const { pathname } = useLocation();
+  const { bare } = useI18n();
   const type = useNavigationType();
-  const first = useRef(true);
-  const arrives = useMemo(() => !first.current && type !== 'POP', [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { first.current = false; }, []);
+  const left = useRef<string | null>(null); // the page before this one
+  const arrives = useMemo(() => {
+    const was = left.current;
+    if (was === null) return undefined; // the first one is simply there
+    if (stepsBack) return 'page-back';
+    if (type === 'POP') return undefined;
+    return depth(bare) > 0 && depth(bare) >= depth(was) ? 'page-push' : 'page-in';
+  }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { left.current = bare; stepsBack = false; }, [bare]);
   useEffect(() => {
     // the other pages' chunks, quietly, once the first page has loaded and settled
     const go = () => { void import('./page'); void fetchParts().catch(() => { /* fetched again when the page is opened */ }); };
@@ -398,7 +453,7 @@ export function SiteShell() {
   return (
     <Framed.Provider value>
       <Frame>
-        <div key={pathname} className={arrives ? 'page-in' : undefined}><Outlet /></div>
+        <div key={pathname} className={arrives}><Outlet /></div>
       </Frame>
     </Framed.Provider>
   );
@@ -426,6 +481,28 @@ function Frame({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   useEffect(() => softScroll(), []);
+  // What is around the page takes its colour: the browser's own bar, and what shows
+  // when the page is pulled past its top. At the lower end it is the black of the contact section.
+  useEffect(() => {
+    const root = document.documentElement;
+    let t = 0;
+    const paint = () => {
+      let c = 'rgb(255, 255, 255)';
+      for (const q of document.elementsFromPoint(window.innerWidth / 2, 2)) {
+        // only what runs from edge to edge: a picture or a button that passes by is not the page
+        if (!pageRef.current?.contains(q) || q.clientWidth < window.innerWidth * 0.98) continue;
+        const b = getComputedStyle(q).backgroundColor;
+        if (/^rgb\(/.test(b)) { c = b; break; }
+      }
+      const low = window.scrollY + window.innerHeight * 2.2 > root.scrollHeight;
+      root.style.setProperty('--behind', low ? '#111' : c);
+      document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { if (m.getAttribute('content') !== c) m.setAttribute('content', c); });
+    };
+    const soon = () => { clearTimeout(t); t = window.setTimeout(paint, 140); };
+    soon();
+    window.addEventListener('scroll', soon, { passive: true });
+    return () => { clearTimeout(t); window.removeEventListener('scroll', soon); };
+  }, [pathname]);
   // Text on the site is not for copying; form fields still work as usual
   useEffect(() => {
     const isField = (t: EventTarget | null) => t instanceof HTMLElement && !!t.closest('input, textarea, select, [contenteditable="true"]');
@@ -449,9 +526,10 @@ function Frame({ children }: { children: ReactNode }) {
       <BookingProvider>
       <div lang={lang} className="baked min-h-screen bg-white text-[#111] antialiased" style={{ fontFamily: T.font, colorScheme: 'light' }}>
         <TopNav />
+        <BackButton />
         {/* the page lifts off the contact section, which waits underneath */}
         <div ref={pageRef} className="relative z-[1] bg-white rounded-b-[28px] sm:rounded-b-[44px]">
-          <main id="main-content" tabIndex={-1} className="outline-none">
+          <main id="main-content" tabIndex={-1} className="outline-none max-sm:overflow-x-clip">
             {children}
           </main>
           <SwingingBadge key={pathname} />
@@ -470,7 +548,7 @@ function Frame({ children }: { children: ReactNode }) {
         <style dangerouslySetInnerHTML={{ __html: `
           @font-face { font-family: 'Avenir Next Georgian'; src: url('/fonts/avenir-next-georgian-regular-v2.woff2') format('woff2'); font-weight: 100 700; font-style: normal; font-display: swap; }
           @font-face { font-family: 'Loos Wide Black'; src: url('/fonts/loos-wide-black-v3.woff2') format('woff2'); font-weight: 800 900; font-style: normal; font-display: swap; }
-          html:has(.baked), html:has(.baked) body { background: #111; color-scheme: light; }
+          html:has(.baked), html:has(.baked) body { background: var(--behind, #111); color-scheme: light; }
           .baked ::selection { background: #ff4306; color: #fff; }
           .baked { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
           .baked input, .baked textarea, .baked select { -webkit-user-select: text; user-select: text; }

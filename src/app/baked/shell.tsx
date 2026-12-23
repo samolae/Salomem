@@ -9,7 +9,7 @@ import { fetchParts } from './parts';
 import { EMAIL } from './content';
 import { langOf, useI18n } from './i18n';
 import { BookingProvider } from './booking';
-import { LeaningPills, WA_URL, WhatsAppGlyph } from './flourish';
+import { GmailGlyph, LeaningPills, WA_URL, WhatsAppGlyph } from './flourish';
 import { SwingingBadge } from './badge';
 import { ContactSticker } from './contact-sticker';
 import { EdgeTab } from './edge-tab';
@@ -271,7 +271,7 @@ function DockMenu({ close }: { close: () => void }) {
         </button>
       </div>
       <a role="menuitem" href={`mailto:${EMAIL}`} onClick={close} className={`${row} row-in`} style={{ ['--i' as string]: 0 }}>
-        <span className={icon}><img src="/logos/gmail.svg" alt="" width="22" height="17" className="h-[17px] w-[22px] max-w-none" /></span> {tx('Email', 'იმეილი')}
+        <span className={icon}><GmailGlyph size={22} /></span> {tx('Email', 'იმეილი')}
         <ArrowUpRight size={16} className="ml-auto text-[#6f6f6f]" />
       </a>
       <a role="menuitem" href={WA_URL} target="_blank" rel="noopener noreferrer" onClick={close} className={`${row} row-in`} style={{ ['--i' as string]: 1 }}>

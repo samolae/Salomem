@@ -6,6 +6,7 @@ import { IMG } from '../lib/cld';
 import { track } from '../lib/analytics';
 import { AreuliBlock, Caption, FadeImg, Lightbox, PageIntro, Reveal, T, pillCls, darkPillCls, type LightboxItem } from './ui';
 import { OutArrow } from '../components/arrows';
+import { GmailGlyph } from './flourish';
 import { stillOf } from './lightbox';
 import { useMotionPause } from './shell';
 import { adsBrands, motionReels, screenAurumMainHQ, schenkerSendung, unispaceLogin } from './data';
@@ -342,7 +343,7 @@ export function ContactContent() {
                     style={{ background: BRAND_ICON[c.label]?.bg ?? (c.label === 'Email' ? '#fff' : '#111') }}>
                     {BRAND_ICON[c.label]
                       ? <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d={BRAND_ICON[c.label].path} /></svg>
-                      : c.label === 'Phone' ? <Phone size={14} strokeWidth={2} /> : <img src="/logos/gmail.svg" alt="" width="18" height="14" className="h-[14px] w-[18px] max-w-none" />}
+                      : c.label === 'Phone' ? <Phone size={14} strokeWidth={2} /> : <GmailGlyph size={18} />}
                   </span>
                   <span className="min-w-0 flex flex-col sm:flex-row sm:gap-3">
                     <span className="text-[#6e6e6e]">{ka ? contactLabelsKa[c.label] ?? c.label : c.label}</span>

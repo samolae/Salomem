@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, useId } from 'react';
 import { m as motion, useReducedMotion } from 'motion/react';
 import { useI18n } from './i18n';
 import { BookButton } from './booking';
@@ -64,6 +64,24 @@ export function FullWidthName() {
 /* ── 1. Leaning pills: WhatsApp and Book a call ─────────────────────── */
 
 export const WA_URL = 'https://wa.me/995598671416';
+
+/** Gmail's own mark. Drawn into the page, not fetched: as a file it came in only once the menu was open, late */
+export function GmailGlyph({ size = 22 }: { size?: number }) {
+  const id = `gm${useId().replace(/\W/g, '')}`; // two of them on a page must not share their colours
+  return (
+    <svg width={size} height={(size * 204) / 256} viewBox="0 0 256 204" className="shrink-0" aria-hidden>
+      <defs>
+      <linearGradient id={`${id}a`} x1="165" x2="165" y1="44" y2="166" gradientUnits="userSpaceOnUse"><stop stopColor="#60d673"/><stop offset=".17" stopColor="#42c868"/><stop offset=".39" stopColor="#0ebc5f"/><stop offset=".62" stopColor="#00a9bb"/><stop offset=".86" stopColor="#3c90ff"/><stop offset="1" stopColor="#3186ff"/>
+      </linearGradient>
+      <linearGradient id={`${id}b`} x1="8" x2="184" y1="46.13" y2="46.13" gradientUnits="userSpaceOnUse"><stop offset=".08" stopColor="#ff63a0"/><stop offset=".3" stopColor="#fc413d"/><stop offset=".5" stopColor="#fc413d"/><stop offset=".65" stopColor="#fc413d"/><stop offset=".72" stopColor="#fc5c30"/><stop offset=".86" stopColor="#feb10c"/><stop offset=".91" stopColor="#fec700"/><stop offset=".96" stopColor="#ffdb0f"/>
+      </linearGradient>
+      </defs>
+      <path fill={`url(#${id}a)`} d="M146 44h38v110c0 6.627-5.373 12-12 12h-20a6 6 0 0 1-6-6z" transform="translate(-11.636 -37.818)scale(1.45454)"/>
+      <path fill="#fc413d" d="M55.273 26.182H0v160c0 9.638 7.816 17.454 17.455 17.454h29.09a8.727 8.727 0 0 0 8.728-8.728z"/>
+      <path fill={`url(#${id}b)`} d="M39.226 30.456c-8.033-6.752-20.018-5.714-26.77 2.319c-6.752 8.032-5.714 20.017 2.319 26.77l76.078 63.949a8 8 0 0 0 10.295 0l76.078-63.95c8.032-6.752 9.07-18.737 2.318-26.77c-6.752-8.032-18.737-9.07-26.769-2.318L96 78.18z" transform="translate(-11.636 -37.818)scale(1.45454)"/>
+    </svg>
+  );
+}
 
 export function WhatsAppGlyph({ size = 16, color = '#25D366' }: { size?: number; color?: string }) {
   return (

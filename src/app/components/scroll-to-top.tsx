@@ -1,49 +1,82 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { Outlet, useLocation } from 'react-router';
+import { Outlet, useLocation, useNavigationType } from 'react-router';
 import { isHydrating } from '../hydration';
 
+/*
+ * Where each visited page was left, by its place in the history. Kept for the
+ * tab's life, so the way back finds it after a visit to another site too.
+ */
+const STORE = 'samole-places';
+const places: Record<string, number> = (() => {
+  try { return JSON.parse(sessionStorage.getItem(STORE) || '{}'); } catch { return {}; }
+})();
+
+const jump = (y: number) => window.scrollTo({ top: y, left: 0, behavior: 'instant' });
+
 /**
- * ScrollToTopLayout, wraps all routes via react-router.
- *
- * Guarantees every route change starts from the top:
- *   • First paint → instant (no visible flash)
- *   • Subsequent navigations → smooth, fast scroll
+ * ScrollToTopLayout, wraps all routes via react-router. A page that is opened
+ * starts at its top; the way back (the browser's button, the swipe from the
+ * edge) returns to the place the page was left at.
  *
  * Also handles deep-link `?section=` scrolling.
  */
 export function ScrollToTopLayout() {
-  const { pathname, search } = useLocation();
+  const { pathname, search, key } = useLocation();
+  const type = useNavigationType();
   const isFirst = useRef(true);
   const prevPathname = useRef(pathname);
+  const now = useRef(key);
 
-  // Pre-paint scroll reset on route change
+  // the browser's own way back would move the old page before the new one is there
+  useEffect(() => {
+    const s = window.history;
+    s.scrollRestoration = 'manual';
+    const onScroll = () => { places[now.current] = window.scrollY; };
+    const onHide = () => {
+      s.scrollRestoration = 'auto'; // a reload stays where it was
+      try { sessionStorage.setItem(STORE, JSON.stringify(places)); } catch { /* private mode */ }
+    };
+    const onShow = () => { s.scrollRestoration = 'manual'; };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('pagehide', onHide);
+    window.addEventListener('pageshow', onShow);
+    return () => {
+      s.scrollRestoration = 'auto';
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('pagehide', onHide);
+      window.removeEventListener('pageshow', onShow);
+    };
+  }, []);
+
+  // before the new page is painted
   useLayoutEffect(() => {
-    // Always reset scroll position before the browser paints
+    now.current = key;
     if (isFirst.current) {
       isFirst.current = false;
+      prevPathname.current = pathname;
       // Prerendered page: the visitor may already have scrolled the static
       // HTML before JavaScript arrived, so leave the position alone
-      if (isHydrating()) {
-        prevPathname.current = pathname;
-        return;
-      }
-      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-      // Also reset any scrollable containers
-      document.documentElement.scrollTop = 0;
-      document.body.scrollTop = 0;
-      prevPathname.current = pathname;
+      if (!isHydrating()) jump(0);
       return;
     }
-
-    // Only trigger on actual route changes
-    if (prevPathname.current !== pathname) {
-      prevPathname.current = pathname;
-      // Instant reset first to prevent flash of old scroll position
-      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-      document.documentElement.scrollTop = 0;
-      document.body.scrollTop = 0;
-    }
-  }, [pathname]);
+    // Only on actual route changes (a filter in the address is not one)
+    if (prevPathname.current === pathname) return;
+    prevPathname.current = pathname;
+    const y = type === 'POP' ? places[key] ?? 0 : 0;
+    jump(y);
+    if (y < 1) return;
+    // parts of the page that take their height a moment later: hold the place until it can be reached, or a hand takes over
+    let left = 40, raf = 0;
+    const stop = () => { cancelAnimationFrame(raf); HANDS.forEach((e) => window.removeEventListener(e, stop)); };
+    const hold = () => {
+      if (Math.abs(window.scrollY - y) > 1) jump(y);
+      if (--left > 0) raf = requestAnimationFrame(hold); else stop();
+    };
+    const HANDS = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
+    HANDS.forEach((e) => window.addEventListener(e, stop, { passive: true }));
+    raf = requestAnimationFrame(hold);
+    return stop;
+  }, [pathname, key, type]);
 
   // Deep-link section scrolling via ?section=
   useEffect(() => {

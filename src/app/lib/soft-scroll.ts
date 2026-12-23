@@ -25,6 +25,7 @@
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const mouse = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 const doc = () => document.documentElement;
 
 let users = 0; // page frames that asked for it (softScroll below)
@@ -210,9 +211,14 @@ const turn = () => {
 
 let sizes: ResizeObserver | null = null;
 let soon = false;
-/** gives a tile the roll (and, with a mouse, its place among the trailing columns); returns the way to take it back */
+/**
+ * Gives a tile the roll and its place among the trailing columns; returns the
+ * way to take it back. Only with a mouse or a trackpad: under a finger the
+ * page moves by itself, ahead of any script, and tiles that turned a moment
+ * later and lay flat only two thirds up the screen made it feel slow.
+ */
 export function roll(el: HTMLElement) {
-  if (calm()) return;
+  if (calm() || !mouse()) return;
   tiles.set(el, { el, first: place(el).top < window.innerHeight * 0.95, near: false, pose: '', fade: '', shift: 0 });
   sizes?.observe(el);
   // all tiles of a new page at once, before it is first painted
@@ -239,7 +245,7 @@ export function softScroll() {
     sizes.observe(document.body);
     tiles.forEach((t) => sizes!.observe(t.el));
     // a finger already has its own soft scrolling, and does not wait for a script
-    trails = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    trails = mouse();
     if (trails) {
       window.addEventListener('wheel', onWheel, { passive: false });
       window.addEventListener('keydown', onKey);

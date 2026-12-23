@@ -1,4 +1,5 @@
 import { createElement } from 'react';
+import { fetchPart, type Part } from './baked/parts';
 /*
  * Case studies are React Router lazy routes: the router waits for the
  * module before committing the navigation, so a view transition always
@@ -40,6 +41,22 @@ export const caseRoutes = {
 /** Home, work galleries, services and contact all share one page module */
 export const homeRoute = () =>
   import('./baked/page').then((m) => ({ Component: m.BakedPage }));
+
+let booted = false;
+/** main.tsx, once the first page is up: from then on pages are turned, not loaded */
+export const endBoot = () => { booted = true; };
+
+/**
+ * The same page module, with the content of the page that is about to open. On
+ * a first visit nothing waits for the content: it is in the HTML already and
+ * hydrates on its own (baked/page.tsx, baked/home.tsx).
+ */
+export const pageRoute = (part: Part) => () =>
+  Promise.all([homeRoute(), booted ? fetchPart(part) : null]).then(([m]) => m);
+
+/** The frame every light page stands in: it stays while the pages in it change */
+export const shellRoute = () =>
+  import('./baked/shell').then((m) => ({ Component: m.SiteShell }));
 
 export type CasePath = keyof typeof caseRoutes;
 

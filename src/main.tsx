@@ -3,7 +3,7 @@ import { createBrowserRouter, matchRoutes } from 'react-router';
 import App, { setMotionFeatures } from './app/App.tsx';
 import { routes } from './app/routes';
 import { startHydration } from './app/hydration';
-import { homeRoute } from './app/case-routes';
+import { endBoot, homeRoute } from './app/case-routes';
 import './styles/index.css';
 import { startBlurUp } from './app/lib/blur-up';
 import { startAnalytics } from './app/lib/analytics';
@@ -71,6 +71,8 @@ async function boot() {
   } else {
     createRoot(container).render(<App router={router} />);
   }
+
+  endBoot();
 
   // Warm the home page chunk once the browser is idle, so "Back to
   // portfolio" from a case study opens instantly

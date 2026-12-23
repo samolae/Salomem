@@ -139,7 +139,7 @@ function Campaigns() {
   return (
     <nav aria-label={tx('Campaigns in this case', 'კამპანიები ამ ქეისში')} className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-[14px] sm:text-[15px]">
       {list.map(([n, name]) => (
-        <a key={n} href={`#c${n}`} className="group inline-flex items-baseline gap-1.5 text-[#111] hover:text-[#40A750] transition-colors">
+        <a key={n} href={`#c${n}`} className="tap group inline-flex items-baseline gap-1.5 text-[#111] hover:text-[#40A750] transition-colors">
           <span className="text-[11px] tabular-nums text-[#767676] group-hover:text-current">{n}</span>{name}
         </a>
       ))}

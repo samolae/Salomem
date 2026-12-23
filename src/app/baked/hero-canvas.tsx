@@ -190,7 +190,7 @@ function layout(g: Geo, pool: Item[]) {
 /** tiles on a phone's screen at the start, or within the first ~3 s of spin (7deg/s) and drift (22px/s) */
 function onScreenAtStart(g: Geo, plan: ReturnType<typeof layout>) {
   const halfW = window.innerWidth / 2 + 40;
-  const halfH = (window.innerHeight - 68 - 108) / 2 + 40; // the phone stage sits between the pills and the dock
+  const halfH = window.innerHeight / 2 + 40;
   const seen = (sDeg: number, l: number, h: number) => {
     const s = ((sDeg % 360) + 540) % 360 - 180;
     if (Math.abs(s) > 82) return false;
@@ -821,7 +821,7 @@ export function HeroCanvas() {
       stageW = r.width; stageH = r.height; viewH = window.innerHeight; scrollY = window.scrollY;
       const held = stage.parentElement as HTMLElement, hr = held.getBoundingClientRect();
       heroTop = hero.getBoundingClientRect().top + scrollY;
-      pin = hero.offsetHeight - held.offsetHeight; pinFrom = heroTop + Math.max(0, held.offsetHeight - viewH);
+      pin = hero.offsetHeight - held.offsetHeight; pinFrom = heroTop - Math.min(0, parseFloat(getComputedStyle(held).top) || 0);
       stageLeft = r.left; stageTop = heroTop + r.top - hr.top; // in the page, as it stands before any scrolling
       const dpr = dprNow();
       glr?.resize(stageW, stageH, dpr);
@@ -1198,10 +1198,9 @@ export function HeroCanvas() {
     <section ref={heroRef} aria-label={tx('Selected work, moving canvas', 'ნამუშევრები, მოძრავი კანვასი')} className="under relative">
       {/* the part of the section the page has not slid over yet: once it has scrolled away, the drum and the snow rest */}
       <div ref={openRef} data-open aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[100svh] min-h-[560px]" />
-      {/* on a very low screen (a phone on its side) it first scrolls to its lower edge, and only then stays */}
-      <div className="sticky top-[min(0px,calc(100svh-560px))] h-[100svh] min-h-[560px] overflow-hidden bg-white">
-        {/* on a phone the drum sits between the top pills and the bottom dock, so neither covers it */}
-        <div ref={stageRef} className="absolute inset-x-0 top-[68px] bottom-[108px] overflow-hidden sm:inset-0">
+      {/* .held: one screen tall, and it stays while the page slides over it (styles/scroll.css) */}
+      <div className="held overflow-hidden bg-white">
+        <div ref={stageRef} className="absolute inset-0 overflow-hidden">
           <div ref={worldRef} className="absolute inset-0 select-none cursor-default" style={{ perspective: g ? `${g.P}px` : '1100px', touchAction: 'pan-y' }}>
             {tileEls}
           </div>
@@ -1223,7 +1222,7 @@ export function HeroCanvas() {
         </ul>
         <h1 className="sr-only">{tx('Salome Mosiava, Senior Product Designer and Art Director', 'სალომე მოსიავა, სენიორ პროდაქტ დიზაინერი და არტ დირექტორი')}</h1>
         {/* under the snow in winter (data-snow-bury): it shows through as a shape in the snow, still takes clicks, and throws the snow off when it moves */}
-        <div data-snow-bury className="absolute left-1/2 top-1/2 z-[4] -translate-x-1/2 -translate-y-1/2"><CtaLink /></div>
+        <div data-snow-bury className="absolute left-1/2 top-[max(50svh,280px)] z-[4] -translate-x-1/2 -translate-y-1/2"><CtaLink /></div>
       </div>
 
       <Lightbox items={lightbox} index={open} onClose={() => setOpen(null)} onIndex={setOpen} />

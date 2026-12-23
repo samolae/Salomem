@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { Check, Copy, Mail, Phone } from 'lucide-react';
+import { Check, Copy, Phone } from 'lucide-react';
 import { CaseLink } from '../components/case-transition';
 import { IMG } from '../lib/cld';
 import { track } from '../lib/analytics';
 import { AreuliBlock, Caption, FadeImg, Lightbox, PageIntro, Reveal, T, pillCls, darkPillCls, type LightboxItem } from './ui';
 import { OutArrow } from '../components/arrows';
+import { stillOf } from './lightbox';
 import { useMotionPause } from './shell';
 import { adsBrands, motionReels, screenAurumMainHQ, schenkerSendung, unispaceLogin } from './data';
 import { contactLabelsKa, contactLinks, formOptions, formOptionsKa, processSteps, processStepsKa, reelLabelsKa, services, servicesKa, stats, statsKa, EMAIL } from './content';
@@ -77,11 +78,6 @@ const AI_FILMS: { src: string; brand: string; en: string; ka: string }[] = [
   { src: '/ai/sharp-original.mp4', brand: 'SHARP', en: 'Keepers who stay in the middle', ka: 'მეკარე, რომელიც ცენტრში რჩება' },
 ];
 
-/** a Cloudinary reel's first-second still, as its poster */
-const reelStill = (src: string) => src.includes('/video/upload/')
-  ? src.replace(/\/video\/upload\/(f_auto,q_auto\/)?/, '/video/upload/so_1,w_480,c_limit,q_auto,f_auto/').replace(/\.(mp4|mov|webm)$/i, '.jpg')
-  : src.replace(/\.mp4$/, '.jpg');
-
 /** a film that plays only while it is on screen, so the page does not pull them all at once */
 function InViewVideo({ src, poster, paused }: { src: string; poster: string; paused: boolean }) {
   const ref = useRef<HTMLVideoElement>(null);
@@ -118,7 +114,7 @@ export function MotionContent() {
             <button type="button" onClick={() => setOpen(i)} className="group block w-full text-left outline-none focus-visible:shadow-[0_0_0_2px_#ff4306] rounded-md" aria-label={tx(`Watch ${bn(r.brand)} reel with sound`, `${bn(r.brand)}: რილსის ხმით ნახვა`)}>
               <div className="relative overflow-hidden rounded-md bg-[#f2f2f2] aspect-[9/16]">
                 {/* plays only while on screen, from a still, so the page does not pull every reel at once */}
-                <InViewVideo src={r.src} poster={reelStill(r.src)} paused={paused} />
+                <InViewVideo src={r.src} poster={stillOf(r.src)!} paused={paused} />
                 <span className="absolute bottom-2 left-2 rounded-md bg-white/85 px-2 py-1 text-[12px] text-[#111] opacity-0 backdrop-blur-md transition-opacity group-hover:opacity-100">{tx('Play with sound', 'ხმით ნახვა')}</span>
               </div>
               <Caption title={bn(r.brand)} sub={ka ? reelLabelsKa[r.label] ?? r.label : r.label} />
@@ -268,7 +264,7 @@ const BRAND_ICON: Record<string, { bg: string; hover: string; path: string }> = 
 };
 
 /* ══ Contact ════════════════════════════════════════════════════════ */
-const fieldCls = 'w-full rounded-md bg-[#f2f2f2] px-3.5 py-3 text-[15px] text-[#111] placeholder-[#9a9a9a] outline-none border border-transparent focus:border-[#ff4306] transition-colors';
+const fieldCls = 'w-full rounded-md bg-[#f2f2f2] px-3.5 py-3 text-[16px] sm:text-[15px] text-[#111] placeholder-[#9a9a9a] outline-none border border-transparent focus:border-[#ff4306] transition-colors';
 
 export function ContactContent() {
   const { tx, ka, to } = useI18n();
@@ -343,10 +339,10 @@ export function ContactContent() {
                 <a href={c.href} {...(c.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})} className="min-w-0 flex-1 text-[15px] outline-none focus-visible:underline flex items-center gap-3">
                   {/* each row starts with its mark: the network's own for LinkedIn and Behance */}
                   <span aria-hidden className="shrink-0 inline-flex items-center justify-center h-8 w-8 rounded-md text-white"
-                    style={{ background: BRAND_ICON[c.label]?.bg ?? '#111' }}>
+                    style={{ background: BRAND_ICON[c.label]?.bg ?? (c.label === 'Email' ? '#fff' : '#111') }}>
                     {BRAND_ICON[c.label]
                       ? <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d={BRAND_ICON[c.label].path} /></svg>
-                      : c.label === 'Phone' ? <Phone size={14} strokeWidth={2} /> : <Mail size={14} strokeWidth={2} />}
+                      : c.label === 'Phone' ? <Phone size={14} strokeWidth={2} /> : <img src="/logos/gmail.svg" alt="" width="18" height="14" className="h-[14px] w-[18px] max-w-none" />}
                   </span>
                   <span className="min-w-0 flex flex-col sm:flex-row sm:gap-3">
                     <span className="text-[#6e6e6e]">{ka ? contactLabelsKa[c.label] ?? c.label : c.label}</span>
@@ -360,13 +356,14 @@ export function ContactContent() {
                     rel="noopener noreferrer"
                     aria-label={tx('Message me on WhatsApp', 'მომწერე WhatsApp-ზე')}
                     title="WhatsApp"
-                    className="inline-flex items-center justify-center h-8 w-8 rounded-md bg-[#25D366] text-white hover:bg-[#1ebe5b] transition-colors outline-none focus-visible:shadow-[0_0_0_2px_#ff4306]"
+                    className="tap max-sm:mr-9 inline-flex items-center justify-center h-8 w-8 max-sm:h-10 max-sm:w-10 rounded-md bg-[#25D366] text-white hover:bg-[#1ebe5b] transition-colors outline-none focus-visible:shadow-[0_0_0_2px_#ff4306]"
                   >
                     <WhatsAppIcon />
                   </a>
                 )}
+                {/* a tap on the row writes or calls: on a phone there is nothing to copy it for */}
                 {c.copy ? (
-                  <button type="button" onClick={() => copy(c.value, c.label)} className={pillCls()} aria-label={tx(`Copy ${c.label.toLowerCase()}`, 'კოპირება')}>
+                  <button type="button" onClick={() => copy(c.value, c.label)} className={`${pillCls()} max-sm:hidden`} aria-label={tx(`Copy ${c.label.toLowerCase()}`, 'კოპირება')}>
                     {copied === c.label ? <Check size={13} /> : <Copy size={13} />}
                     {copied === c.label ? tx('copied', 'დაკოპირდა') : tx('copy', 'კოპირება')}
                   </button>

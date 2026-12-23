@@ -1,57 +1,50 @@
-import { lazy, Suspense, useEffect } from 'react';
-import { useParams } from 'react-router';
-import { HomeSEO, ServicesSEO, ContactSEO, UxUiSEO, SocialMediaAdsSEO, SocialMediaMotionSEO } from '../components/seo';
+import { lazy, Suspense, useEffect, useState, type ComponentType } from 'react';
+import { HomeSEO, ServicesSEO, ContactSEO, UxUiSEO, SocialMediaAdsSEO, SocialMediaMotionSEO, SEO } from '../components/seo';
 import { useActiveSection } from '../components/active-section-context';
 import { BakedShell } from './shell';
 import { HomeContent } from './home';
 import { useI18n } from './i18n';
-// the case-study grid (/work/case-studies, /work/ux-ui) is its own chunk, so the
-// home page and the others do not wait for it; it is fetched in the background
-// once a page has loaded, so moving between pages never waits for it either
-const CaseStudiesContent = lazy(() => import('./case-studies').then((m) => ({ default: m.CaseStudiesContent })));
-// the same for the work index, services, contact, ads and motion pages: the home
-// page carries none of their code (each page's own chunk is preloaded with its HTML)
-const WorkContent = lazy(() => import('./work').then((m) => ({ default: m.WorkContent })));
-const ServicesContent = lazy(() => import('./pages').then((m) => ({ default: m.ServicesContent })));
-const ContactContent = lazy(() => import('./pages').then((m) => ({ default: m.ContactContent })));
-const AdsContent = lazy(() => import('./pages').then((m) => ({ default: m.AdsContent })));
-const MotionContent = lazy(() => import('./pages').then((m) => ({ default: m.MotionContent })));
-import { SEO } from '../components/seo';
+import { LOAD, ready, type Part } from './parts';
+
+/*
+ * The home page carries none of the other pages' code: each content is its own
+ * chunk (parts.ts). On a first visit it is preloaded with the page's HTML and
+ * hydrates by itself; between pages the router has fetched it before the page
+ * turns, so it is never empty.
+ */
+type Inner = Exclude<Part, 'home'>;
+const LATER = Object.fromEntries(
+  (['work', 'cases', 'services', 'contact', 'ads', 'motion'] as Inner[]).map((p) => [p, lazy(() => LOAD[p]().then((c) => ({ default: c })))]),
+) as Record<Inner, ComponentType<any>>;
+
+function Content({ part, ...props }: { part: Inner; initialTag?: string }) {
+  // chosen once: a chunk that lands later must not swap the page that is already there
+  const [C] = useState(() => ready[part] ?? LATER[part]);
+  return <Suspense fallback={null}><C {...props} /></Suspense>;
+}
+
+const SECTIONS = new Set(['contact', 'services', 'work', 'work/ux-ui', 'work/case-studies', 'work/social-media-ads', 'work/social-media-motion']);
 
 /**
- * Home, the three work pages, services and contact. One module so a visit
+ * Home, the work pages, services and contact. One module so a visit
  * between them never waits on another download.
  */
 export function BakedPage() {
-  const { bare: pathname } = useI18n();
-  const { category } = useParams<{ category?: string }>();
+  const { bare } = useI18n();
   const { setActiveSection } = useActiveSection();
-
-  const section =
-    pathname === '/contact' ? 'contact'
-    : pathname === '/services' ? 'services'
-    : pathname === '/work' ? 'work'
-    : category === 'ux-ui' || category === 'case-studies' || category === 'social-media-ads' || category === 'social-media-motion' ? category
-    : 'home';
+  const path = bare.replace(/^\/|\/$/g, '');
+  const section = SECTIONS.has(path) ? path.replace('work/', '') : 'home';
 
   useEffect(() => { setActiveSection(section); }, [section, setActiveSection]);
 
-  useEffect(() => {
-    // after the page has loaded and settled, fetch the other pages' chunks quietly
-    const go = () => { void import('./case-studies'); void import('./home-rest'); void import('./work'); void import('./pages'); };
-    const later = () => window.setTimeout(() => ('requestIdleCallback' in window ? requestIdleCallback(go, { timeout: 4000 }) : go()), 3000);
-    if (document.readyState === 'complete') later(); else window.addEventListener('load', later, { once: true });
-    return () => window.removeEventListener('load', later);
-  }, []);
-
   const [seo, content] =
-    section === 'contact' ? [<ContactSEO />, <Suspense fallback={null}><ContactContent /></Suspense>]
-    : section === 'services' ? [<ServicesSEO />, <Suspense fallback={null}><ServicesContent /></Suspense>]
-    : section === 'work' ? [<SEO title="Work" description="Salome Mosiava's work by category: UX/UI, branding, social media ads and motion." />, <Suspense fallback={null}><WorkContent /></Suspense>]
-    : section === 'ux-ui' ? [<UxUiSEO />, <Suspense fallback={null}><CaseStudiesContent initialTag="UX/UI" /></Suspense>]
-    : section === 'case-studies' ? [<SEO title="Case Studies" description="Branding and campaign case studies by Salome Mosiava, each told as one story: the brief, the idea, the work." />, <Suspense fallback={null}><CaseStudiesContent /></Suspense>]
-    : section === 'social-media-ads' ? [<SocialMediaAdsSEO />, <Suspense fallback={null}><AdsContent /></Suspense>]
-    : section === 'social-media-motion' ? [<SocialMediaMotionSEO />, <Suspense fallback={null}><MotionContent /></Suspense>]
+    section === 'contact' ? [<ContactSEO />, <Content part="contact" />]
+    : section === 'services' ? [<ServicesSEO />, <Content part="services" />]
+    : section === 'work' ? [<SEO title="Work" description="Salome Mosiava's work by category: UX/UI, branding, social media ads and motion." />, <Content part="work" />]
+    : section === 'ux-ui' ? [<UxUiSEO />, <Content part="cases" initialTag="UX/UI" />]
+    : section === 'case-studies' ? [<SEO title="Case Studies" description="Branding and campaign case studies by Salome Mosiava, each told as one story: the brief, the idea, the work." />, <Content part="cases" />]
+    : section === 'social-media-ads' ? [<SocialMediaAdsSEO />, <Content part="ads" />]
+    : section === 'social-media-motion' ? [<SocialMediaMotionSEO />, <Content part="motion" />]
     : [<HomeSEO />, <HomeContent />];
 
   return (

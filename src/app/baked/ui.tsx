@@ -1,15 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
 import { Link } from 'react-router';
-import { AnimatePresence, m as motion, useInView, useReducedMotion } from 'motion/react';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { m as motion, useInView, useReducedMotion } from 'motion/react';
 import { IMG } from '../lib/cld';
 import { LeaningPills } from './flourish';
 import { useI18n } from './i18n';
-import { enhance } from '../media';
 import { OutArrow } from '../components/arrows';
 import { EASE } from '../lib/motion';
-import { holdPage, roll, scrollSpeed } from '../lib/soft-scroll';
+import { roll, scrollSpeed } from '../lib/soft-scroll';
 
 /* ── Tokens ───────────────────────────────────────────────────────── */
 export const T = {
@@ -64,19 +61,25 @@ function Rolled({ children, className = '' }: RevealProps) {
 
 function Rise({ children, delay = 0, className = '' }: RevealProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const seen = useInView(ref, { once: true, margin: '-40px' });
   const reduce = useReducedMotion();
   // the static page shows everything; only once the script runs do items
-  // below the fold step back to rise in, so a failed download never hides content
-  const [armed, setArmed] = useState(false);
-  useEffect(() => { setArmed(true); }, []);
+  // below the fold step back to rise in, so a failed download never hides content.
+  // What is on the screen already stays as it is: it used to dim for a frame on every new page
+  const [armed, setArmed] = useState<false | 'mouse' | 'finger'>(false);
+  useEffect(() => {
+    if (!ref.current || ref.current.getBoundingClientRect().top < window.innerHeight) return;
+    setArmed(window.matchMedia('(hover: hover) and (pointer: fine)').matches ? 'mouse' : 'finger');
+  }, []);
+  // under a finger it starts just before it is seen and is there quickly, so a fast swipe never meets an empty place
+  const finger = armed === 'finger';
+  const seen = useInView(ref, { once: true, margin: finger ? '0px 0px 90px 0px' : '-40px' });
   return (
     <motion.div
       ref={ref}
       className={className}
       initial={false}
-      animate={!armed || seen || reduce ? { opacity: 1, y: 0 } : { opacity: 0.001, y: 18 }}
-      transition={{ duration: 0.7, ease: EASE, delay }}
+      animate={!armed || seen || reduce ? { opacity: 1, y: 0 } : { opacity: 0.001, y: finger ? 12 : 18 }}
+      transition={{ duration: finger ? 0.4 : 0.7, ease: EASE, delay: finger ? 0 : delay }}
     >
       {children}
     </motion.div>
@@ -91,7 +94,7 @@ export function TitlePart({ children, delay = 0 }: { children: ReactNode; delay?
 /* ── Centered page intro, the way the home intro reads ───────────── */
 export function PageIntro({ title, children, icon }: { title: string; children?: ReactNode; icon?: ReactNode }) {
   return (
-    <header className="px-5 pt-32 pb-16 sm:pt-40 sm:pb-20 flex flex-col items-center text-center">
+    <header className="px-5 pt-20 pb-12 sm:pt-40 sm:pb-20 flex flex-col items-center text-center">
       {icon && <div className="mb-6">{icon}</div>}
       <h1 className="text-[30px] sm:text-[44px] leading-[1.05] tracking-[-0.01em] text-[#111] max-w-[720px]" style={{ fontFamily: T.display, fontWeight: 900 }}>{title}<span className="text-[#ff4306]">.</span></h1>
       {children && <div className="mt-5 text-[15px] leading-[1.5] text-[#6e6e6e] max-w-[380px]">{children}</div>}
@@ -102,12 +105,11 @@ export function PageIntro({ title, children, icon }: { title: string; children?:
 /* ── Caption under a work tile ────────────────────────────────────── */
 export function Caption({ title, sub, tag }: { title: string; sub?: string; tag?: string }) {
   return (
-    <div className="pt-2 pb-5 px-0.5 flex items-start justify-between gap-3 text-[14px] leading-[1.4]">
-      <div className="min-w-0">
-        <div className="text-[#111] truncate">{title}</div>
-        {sub && <div className="text-[#6e6e6e]">{sub}</div>}
-      </div>
-      {tag && <div className="text-[#d93905] whitespace-nowrap flex-shrink-0">{tag}</div>}
+    // on a phone the second line runs under the tag: beside it there was room for a word or two only
+    <div className="pt-2 pb-5 px-0.5 grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 text-[14px] leading-[1.4]">
+      <div className="text-[#111] sm:truncate">{title}</div>
+      <div className="text-[#d93905] whitespace-nowrap">{tag}</div>
+      {sub && <div className="max-sm:col-span-2 min-w-0 text-[#6e6e6e]">{sub}</div>}
     </div>
   );
 }
@@ -132,80 +134,8 @@ export function FadeImg({ src, alt = '', className = '', sizes = 'tileLarge', ea
   );
 }
 
-/* ── Lightbox (light) ─────────────────────────────────────────────── */
-export type LightboxItem = { src: string; alt: string; video?: boolean; whiteBg?: boolean; brand?: string; logo?: string };
-
-export function Lightbox({ items, index, onClose, onIndex }: {
-  items: LightboxItem[]; index: number | null; onClose: () => void; onIndex: (i: number) => void;
-}) {
-  const open = index !== null;
-  const { tx } = useI18n();
-  useEffect(() => {
-    if (!open) return;
-    const release = holdPage();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-      if (e.key === 'ArrowLeft' && index! > 0) onIndex(index! - 1);
-      if (e.key === 'ArrowRight' && index! < items.length - 1) onIndex(index! + 1);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => { release(); window.removeEventListener('keydown', onKey); };
-  }, [open, index, items.length, onClose, onIndex]);
-
-  if (typeof document === 'undefined') return null;
-  const item = open ? items[index!] : null;
-  return createPortal(
-    <AnimatePresence>
-      {item && (
-        <motion.div
-          className="fixed inset-0 z-[9998] flex items-center justify-center p-4 sm:p-10"
-          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}
-          onClick={onClose}
-          role="dialog" aria-modal="true" aria-label={item.alt}
-          style={{ fontFamily: T.font }}
-        >
-          <div className="absolute inset-0 bg-white/90 backdrop-blur-xl" />
-          <AnimatePresence mode="wait">
-            {item.video ? (
-              <motion.video
-                key={item.src} src={item.src} autoPlay controls playsInline
-                initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.98 }}
-                transition={{ duration: 0.2 }}
-                onClick={(e) => e.stopPropagation()}
-                className="relative max-h-[84vh] max-w-[90vw] rounded-lg bg-black shadow-[0_30px_80px_rgba(0,0,0,0.25)]"
-              />
-            ) : (
-              <motion.img
-                key={item.src} {...enhance('img', { ...IMG.full(item.src), className: 'object-contain' })} alt={item.alt}
-                initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.98 }}
-                transition={{ duration: 0.2 }}
-                onClick={(e) => e.stopPropagation()}
-                className={`relative max-h-[84vh] max-w-[90vw] rounded-lg object-contain shadow-[0_30px_80px_rgba(0,0,0,0.2)] ${item.whiteBg ? 'bg-white p-4' : ''}`}
-              />
-            )}
-          </AnimatePresence>
-          {item.brand && (
-            <div className="absolute top-3 left-3 z-10 flex items-center gap-2.5 rounded-lg bg-white/95 pl-1.5 pr-3.5 py-1.5 shadow-[0_6px_24px_rgba(0,0,0,0.10)]" onClick={(e) => e.stopPropagation()}>
-              {item.logo && <img {...IMG.logo(item.logo)} alt="" width="36" height="36" className="h-9 w-9 rounded-md object-cover" />}
-              <span className="text-[16px] text-[#111]" style={{ fontWeight: 500 }}>{item.brand}</span>
-            </div>
-          )}
-          <button onClick={onClose} aria-label={tx("Close", "დახურვა")} className={`${pillCls()} absolute top-3 right-3 z-10`}>
-            <X size={14} /> {tx('close', 'დახურვა')}
-          </button>
-          {items.length > 1 && (
-            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-              <button aria-label={tx("Previous", "წინა")} disabled={index === 0} onClick={() => onIndex(index! - 1)} className={`${pillCls()} disabled:opacity-40`}><ChevronLeft size={15} /></button>
-              <span className="text-[13px] text-[#6e6e6e] tabular-nums px-2">{index! + 1} / {items.length}</span>
-              <button aria-label={tx("Next", "შემდეგი")} disabled={index === items.length - 1} onClick={() => onIndex(index! + 1)} className={`${pillCls()} disabled:opacity-40`}><ChevronRight size={15} /></button>
-            </div>
-          )}
-        </motion.div>
-      )}
-    </AnimatePresence>,
-    document.body
-  );
-}
+/* ── Lightbox: the open picture (lightbox.tsx) ───────────────────── */
+export { Lightbox, type LightboxItem } from './lightbox';
 
 /* ── Logo strip: grey tiles riding a wide curve ───────────────────────
    After baked.design: the cards sit on the inside of a large cylinder, so

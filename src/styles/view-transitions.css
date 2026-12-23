@@ -113,6 +113,16 @@
   }
 }
 
+/* A page opened from the menu, the bar or a link: one short breath, no travel.
+   Where a card grows into its page the browser does the turning by itself. */
+@media (prefers-reduced-motion: no-preference) {
+  .page-in { animation: page-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+  @keyframes page-in { from { opacity: 0; } }
+}
+@supports selector(:active-view-transition) {
+  :active-view-transition .page-in { animation: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
   ::view-transition-old(*),

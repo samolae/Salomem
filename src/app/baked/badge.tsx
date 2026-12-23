@@ -316,7 +316,8 @@ export function SwingingBadge({ children }: { children?: ReactNode }) {
         </div>
         <canvas ref={band} aria-hidden className="pointer-events-none absolute"
           style={{ top: -FIELD.up, width: FIELD.w, height: FIELD.h, maskImage: 'linear-gradient(to bottom, transparent 0, #000 165px)', WebkitMaskImage: 'linear-gradient(to bottom, transparent 0, #000 165px)' }} />
-        <div ref={card} className="absolute left-0 top-0 touch-none" style={{ width: W, height: H, transformOrigin: `${W / 2}px ${PIVOT}px`, cursor: 'grab', willChange: 'transform' }}>
+        {/* a finger that moves up or down over it scrolls the page, sideways it swings the badge */}
+        <div ref={card} className="absolute left-0 top-0 touch-pan-y" style={{ width: W, height: H, transformOrigin: `${W / 2}px ${PIVOT}px`, cursor: 'grab', willChange: 'transform' }}>
           {/* the printed card */}
           <div className="absolute inset-x-[12px] bottom-[12px] flex flex-col rounded-[5px] px-5 pt-6 pb-5"
             style={{ top: TOP + 60, background: '#fff url(/badge/paper.webp) 0 0 / 128px 128px', boxShadow: '0 0 0 0.5px rgba(40,66,110,0.14), 0 1px 1.5px rgba(40,66,110,0.16), 1px 3px 8px rgba(40,66,110,0.12)' }}>

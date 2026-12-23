@@ -420,7 +420,7 @@ export function MoreCases({ current }: { current: string }) {
     <section aria-labelledby="next" className="px-1.5 pt-24">
       <div className="px-0.5 pb-3 flex items-baseline justify-between gap-4">
         <h2 id="next" className="text-[14px] text-[#6e6e6e]">{tx('Next project', 'შემდეგი პროექტი')}</h2>
-        <Link to={to('/work')} viewTransition className="group inline-flex items-center gap-1.5 text-[14px] text-[#111] hover:text-[#ff4306] transition-colors">
+        <Link to={to('/work')} className="tap group inline-flex items-center gap-1.5 text-[14px] text-[#111] hover:text-[#ff4306] transition-colors">
           <BackArrow className="transition-transform group-hover:-translate-x-0.5" />{tx('Back to work', 'ყველა ნამუშევარი')}
         </Link>
       </div>

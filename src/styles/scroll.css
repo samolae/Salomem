@@ -7,10 +7,18 @@
    section does at the other end: the rest slides over it like a sheet of
    paper. The section is two screens tall, its content sticks to the first
    one, and the sheet starts where the second begins. */
-.under { height: max(100svh, 560px); }
+.under { --screen: max(100svh, 560px); height: var(--screen); }
+.over { --screen: max(100svh, 560px); }
+/* on a very low screen (a phone on its side) it first scrolls to its lower edge, and only then stays */
+.under > .held { height: var(--screen); position: sticky; top: min(0px, calc(100svh - 560px)); }
+/* A phone: the whole height of the glass, also what lies behind the browser's
+   own bars, and the same height whether they are out or away. */
+@supports (height: 100lvh) {
+  @media (max-width: 639px) { .under, .over { --screen: max(100lvh, 560px); } }
+}
 @media (prefers-reduced-motion: no-preference) {
-  .under { height: calc(2 * max(100svh, 560px)); }
-  .over { margin-top: calc(-1 * max(100svh, 560px)); border-radius: 28px 28px 0 0; }
+  .under { height: calc(2 * var(--screen)); }
+  .over { margin-top: calc(-1 * var(--screen)); border-radius: 28px 28px 0 0; }
 }
 @media (prefers-reduced-motion: no-preference) and (min-width: 640px) {
   .over { border-radius: 44px 44px 0 0; }
@@ -29,4 +37,10 @@
     }
     @keyframes ink { from { -webkit-mask-position: 0 100%; mask-position: 0 100%; } }
   }
+}
+
+/* A finger needs more room than the eye: small links, chips and dots take a tap a little around themselves too. */
+@media (pointer: coarse) {
+  .tap { position: relative; }
+  .tap::after { content: ''; position: absolute; inset: -12px -4px; }
 }

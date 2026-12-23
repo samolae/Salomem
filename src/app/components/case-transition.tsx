@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type ComponentProps } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from 'react';
 import { Link, useViewTransitionState } from 'react-router';
 import { preloadRoute } from '../case-routes';
 
@@ -54,12 +54,16 @@ export function CaseLink({
   });
 
   const warm = () => preloadRoute(to);
+  // on a touch screen the page simply opens: the card stretched to a whole tall
+  // phone was a blurred, jumping picture, and the bar and the tab blinked with it
+  const [grows, setGrows] = useState(false);
+  useEffect(() => { setGrows(window.matchMedia('(hover: hover)').matches); }, []);
 
   return (
     <Link
       ref={ref}
       to={to}
-      viewTransition
+      viewTransition={grows}
       className={`block rounded-2xl ${className}`}
       style={{ ...style, viewTransitionName: named ? caseTransitionName(to) : undefined }}
       onClick={(e) => {

@@ -1,13 +1,14 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Link, Outlet, useLocation, useNavigate, useNavigation, useNavigationType } from 'react-router';
 import { AnimatePresence, m as motion, useReducedMotion } from 'motion/react';
-import { ArrowUp, ArrowUpRight, ChevronLeft, ChevronRight, Copy, Globe, Instagram, Linkedin, MessageSquare, House, FolderOpen, Sparkles, Mail, X } from 'lucide-react';
+import { ArrowUp, ArrowUpRight, ChevronRight, MessageSquare, House, FolderOpen, Sparkles, Mail, X } from 'lucide-react';
 import { useRef } from 'react';
-import { T, pillCls, darkPillCls } from './ui';
+import { T, pillCls } from './ui';
+import { fetchParts } from './parts';
 import { EMAIL } from './content';
-import { useI18n } from './i18n';
+import { langOf, useI18n } from './i18n';
 import { BookingProvider } from './booking';
-import { LeaningPills } from './flourish';
+import { LeaningPills, WA_URL, WhatsAppGlyph } from './flourish';
 import { SwingingBadge } from './badge';
 import { ContactSticker } from './contact-sticker';
 import { EdgeTab } from './edge-tab';
@@ -49,9 +50,10 @@ function TopNav() {
   const { pathname } = useLocation();
   const { tx, to, bare } = useI18n();
   return (
-    <nav aria-label={tx('Primary', 'მთავარი ნავიგაცია')} className="fixed inset-x-0 top-0 z-[70] pointer-events-none">
+    // on a phone the bar at the bottom does all of this, and the page has the whole screen
+    <nav aria-label={tx('Primary', 'მთავარი ნავიგაცია')} className={`${GEORGIAN_LIVE ? '' : 'hidden sm:block'} fixed inset-x-0 top-0 z-[70] pointer-events-none`}>
       <div className="flex items-start justify-between p-1.5 sm:p-2">
-        <Link to={to('/')} className={`${pillCls(false)} pointer-events-auto`} style={{ fontWeight: 500 }}>
+        <Link to={to('/')} className={`${pillCls(false)} max-sm:invisible pointer-events-auto`} style={{ fontWeight: 500 }}>
           samole.ge
         </Link>
 
@@ -85,22 +87,25 @@ const DOCK = [
 const MAGNIFY = 1.32, LIFT = 8, REACH = 2;
 
 function MobileDock() {
-  const { tx, to, bare } = useI18n();
+  const { tx, to, bare: here } = useI18n();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  // the icon that was tapped lights up at once, also while its page is still on the way
+  const going = useNavigation().location?.pathname;
+  const bare = going ? (langOf(going) === 'ka' ? going.replace(/^\/ka/, '') || '/' : going) : here;
   const reduce = useReducedMotion();
   const bar = useRef<HTMLDivElement>(null);
   const [px, setPx] = useState<number | null>(null); // finger x inside the dock
   const moved = useRef(false);
   // the last icon does not leave the page: the dock itself becomes the contact menu
-  const [open, setOpen] = useState<null | 'menu' | 'social'>(null);
+  const [open, setOpen] = useState(false);
   const ITEM = 64;
   const LAST = DOCK.length - 1;
 
-  useEffect(() => { setOpen(null); }, [pathname]);
+  useEffect(() => { setOpen(false); }, [pathname]);
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(null); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
@@ -116,18 +121,20 @@ function MobileDock() {
     <nav aria-label={tx('Primary', 'მთავარი ნავიგაცია')} className="sm:hidden fixed inset-x-0 bottom-0 z-[75] flex justify-center pointer-events-none"
       style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)' }}>
       {/* a tap anywhere else folds the menu back into the dock */}
-      {open && <div className="fixed inset-0 pointer-events-auto" aria-hidden onClick={() => setOpen(null)} />}
+      {open && <div className="fixed inset-0 pointer-events-auto" aria-hidden onClick={() => setOpen(false)} />}
       <motion.div
         ref={bar}
         layout
+        // measured only when it opens or folds: on every new page it used to take the jump to the top for a move of its own, and flew in from below the screen
+        layoutDependency={open}
         transition={spring}
         className="pointer-events-auto relative overflow-hidden bg-[#1c1c1c] border border-white/[0.06] shadow-[0_18px_40px_-12px_rgba(0,0,0,0.55)]"
-        style={{ borderRadius: open ? 24 : 26, width: open ? 'min(340px, calc(100vw - 24px))' : undefined, touchAction: open ? 'auto' : 'none' }}
+        style={{ borderRadius: open ? 24 : 26, width: open ? 'min(320px, calc(100vw - 24px))' : undefined, touchAction: open ? 'auto' : 'none' }}
         onPointerDown={open ? undefined : (e) => { moved.current = false; setPx(local(e)); }}
         onPointerMove={open ? undefined : (e) => { if (e.pointerType === 'mouse' || e.buttons) { if (px != null && Math.abs(local(e) - px) > 4) moved.current = true; setPx(local(e)); } }}
         onPointerUp={open ? undefined : (e) => {
           const i = near(local(e));
-          if (moved.current && i >= 0) { if (i === LAST) setOpen('menu'); else navigate(to(DOCK[i].to)); }
+          if (moved.current && i >= 0) { if (i === LAST) setOpen(true); else navigate(to(DOCK[i].to)); }
           setPx(null);
         }}
         onPointerLeave={() => setPx(null)}
@@ -135,13 +142,13 @@ function MobileDock() {
       >
         <AnimatePresence mode="popLayout" initial={false}>
           {open ? (
-            <motion.div key={open} layout="position"
+            <motion.div key="menu" layout="position" layoutDependency={open}
               initial={{ opacity: 0, filter: 'blur(6px)', y: 8 }} animate={{ opacity: 1, filter: 'blur(0px)', y: 0 }} exit={{ opacity: 0, filter: 'blur(6px)', y: 8 }}
               transition={fade} className="p-2">
-              <DockMenu level={open} setLevel={setOpen} />
+              <DockMenu close={() => setOpen(false)} />
             </motion.div>
           ) : (
-            <motion.div key="row" layout="position"
+            <motion.div key="row" layout="position" layoutDependency={open}
               initial={{ opacity: 0, filter: 'blur(6px)' }} animate={{ opacity: 1, filter: 'blur(0px)' }} exit={{ opacity: 0, filter: 'blur(6px)' }}
               transition={fade} className="flex items-end px-2 h-[64px]">
               {DOCK.map((d, i) => {
@@ -168,7 +175,7 @@ function MobileDock() {
                 const cls = 'relative flex flex-col items-center justify-center outline-none focus-visible:[&>svg]:text-white';
                 return i === LAST ? (
                   <button key={d.to} type="button" aria-label={tx(d.label, d.ka)} aria-haspopup="menu" aria-expanded={false}
-                    onClick={() => { if (!moved.current) setOpen('menu'); }} className={cls} style={{ width: ITEM, height: 64 }}>
+                    onClick={() => { if (!moved.current) setOpen(true); }} className={cls} style={{ width: ITEM, height: 64 }}>
                     {inner}
                   </button>
                 ) : (
@@ -186,59 +193,31 @@ function MobileDock() {
   );
 }
 
-/* the contact menu the dock grows into: rows, and socials one level deeper */
-const SOCIAL = [
-  { l: 'LinkedIn', href: 'https://www.linkedin.com/in/samole/', Icon: Linkedin },
-  { l: 'Behance', href: 'https://www.behance.net/samole', Icon: Globe },
-  { l: 'Instagram', href: 'https://www.instagram.com/areuli.design/', Icon: Instagram },
-];
-
-function DockMenu({ level, setLevel }: { level: 'menu' | 'social'; setLevel: (l: null | 'menu' | 'social') => void }) {
+/* the contact menu the dock grows into: the three quickest ways to write */
+function DockMenu({ close }: { close: () => void }) {
   const { tx, to } = useI18n();
-  const [copied, setCopied] = useState(false);
-  const row = 'flex w-full items-center gap-3 h-12 px-3 rounded-[16px] text-left text-[15px] text-white active:bg-white/10 hover:bg-white/[0.06] outline-none focus-visible:bg-white/10 transition-colors';
-  const icon = 'shrink-0 text-[#8b8b8b]';
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(EMAIL); setCopied(true); window.setTimeout(() => setCopied(false), 1600); } catch { window.location.href = `mailto:${EMAIL}`; }
-  };
-
-  if (level === 'social') {
-    return (
-      <div role="menu" aria-label={tx('Socials', 'სოციალური ქსელები')}>
-        <button type="button" role="menuitem" onClick={() => setLevel('menu')} className={`${row} text-[#b5b5b5]`}>
-          <ChevronLeft size={18} className={icon} /> {tx('Back', 'უკან')}
-        </button>
-        {SOCIAL.map((x) => (
-          <a key={x.l} role="menuitem" href={x.href} target="_blank" rel="noopener noreferrer" className={row}>
-            <x.Icon size={18} strokeWidth={1.75} className={icon} /> {x.l}
-            <ArrowUpRight size={15} className="ml-auto text-[#6f6f6f]" />
-          </a>
-        ))}
-      </div>
-    );
-  }
+  const row = 'flex w-full items-center gap-3 h-[52px] px-3 rounded-[16px] text-left text-[16px] text-white active:bg-white/10 hover:bg-white/[0.06] outline-none focus-visible:bg-white/10 transition-colors';
+  const icon = 'grid w-6 shrink-0 place-items-center text-[#b5b5b5]';
   return (
     <div role="menu" aria-label={tx('Contact', 'კონტაქტი')}>
-      <div className="flex items-center justify-between h-10 pl-3 pr-1 text-[12px] uppercase tracking-[0.08em] text-[#8b8b8b]">
+      <div className="flex items-center justify-between h-11 pl-3 text-[14px] text-[#9a9a9a]">
         {tx('Contact', 'კონტაქტი')}
-        <button type="button" onClick={() => setLevel(null)} aria-label={tx('Close', 'დახურვა')} className="grid place-items-center h-9 w-9 rounded-full text-[#b5b5b5] hover:bg-white/10 outline-none focus-visible:bg-white/10">
+        <button type="button" onClick={close} aria-label={tx('Close', 'დახურვა')} className="grid place-items-center h-11 w-11 rounded-full text-[#b5b5b5] hover:bg-white/10 outline-none focus-visible:bg-white/10">
           <X size={18} />
         </button>
       </div>
-      <Link role="menuitem" to={to('/contact')} className={row}>
-        <MessageSquare size={18} strokeWidth={1.75} className={icon} /> {tx('Write to me', 'მომწერე')}
+      <a role="menuitem" href={`mailto:${EMAIL}`} onClick={close} className={row}>
+        <span className={icon}><img src="/logos/gmail.svg" alt="" width="22" height="17" className="h-[17px] w-[22px] max-w-none" /></span> {tx('Email', 'იმეილი')}
+        <ArrowUpRight size={16} className="ml-auto text-[#6f6f6f]" />
+      </a>
+      <a role="menuitem" href={WA_URL} target="_blank" rel="noopener noreferrer" onClick={close} className={row}>
+        <span className={icon}><WhatsAppGlyph size={21} /></span> WhatsApp
+        <ArrowUpRight size={16} className="ml-auto text-[#6f6f6f]" />
+      </a>
+      <Link role="menuitem" to={to('/contact')} onClick={close} className={row}>
+        <span className={icon}><MessageSquare size={20} strokeWidth={1.75} /></span> {tx('Contact page', 'კონტაქტის გვერდი')}
         <ChevronRight size={16} className="ml-auto text-[#6f6f6f]" />
       </Link>
-      <a role="menuitem" href={`mailto:${EMAIL}`} className={row}>
-        <Mail size={18} strokeWidth={1.75} className={icon} /> <span className="truncate">{EMAIL}</span>
-      </a>
-      <button type="button" role="menuitem" onClick={copy} className={row}>
-        <Copy size={18} strokeWidth={1.75} className={icon} /> {copied ? tx('Copied', 'დაკოპირდა') : tx('Copy email', 'იმეილის კოპირება')}
-      </button>
-      <button type="button" role="menuitem" onClick={() => setLevel('social')} className={row}>
-        <Globe size={18} strokeWidth={1.75} className={icon} /> {tx('Socials', 'სოციალური ქსელები')}
-        <ChevronRight size={16} className="ml-auto text-[#6f6f6f]" />
-      </button>
     </div>
   );
 }
@@ -336,51 +315,91 @@ function Footer({ footRef }: { footRef?: React.Ref<HTMLElement> }) {
     { l: 'Behance', href: 'https://www.behance.net/samole' },
     { l: 'Upwork', href: 'https://www.upwork.com/freelancers/~0163986e2d8967d783' },
   ];
+  const link = 'text-white hover:text-[#ff4306] transition-colors max-sm:flex max-sm:items-center max-sm:min-h-10';
+  const head = 'text-white/45 mb-1 sm:mb-3';
+  const list = 'sm:space-y-1.5';
   return (
-    <footer ref={footRef} className="baked-foot bg-[#111] text-white px-5 sm:px-8 pt-20 sm:pt-24 pb-28 text-[14px]">
-      <a href={`mailto:${EMAIL}`} className="group mb-14 sm:mb-20 flex items-center gap-3 sm:gap-4 w-fit text-[28px] sm:text-[52px] leading-none tracking-[-0.01em] text-white hover:text-[#ff4306] transition-colors" style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, monospace', fontWeight: 600 }}>
+    // a phone gets the address, the work and the profiles; home, services and contact are in the bar right under it
+    <footer ref={footRef} className="baked-foot bg-[#111] text-white px-5 sm:px-8 pt-14 sm:pt-24 pb-[calc(env(safe-area-inset-bottom,0px)+104px)] sm:pb-28 text-[15px] sm:text-[14px]">
+      <a href={`mailto:${EMAIL}`} className="group sm:mb-20 flex items-center gap-[0.36em] sm:gap-4 w-fit text-[min(28px,7.2vw)] sm:text-[52px] leading-none tracking-[-0.01em] text-white hover:text-[#ff4306] transition-colors" style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, monospace', fontWeight: 600 }}>
         {tx('lets_work_together', 'ვითანამშრომლოთ')}
         <span className="h-3.5 w-3.5 sm:h-5 sm:w-5 rounded-full bg-[#ff4306] transition-transform group-hover:scale-125" aria-hidden />
       </a>
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-8 max-w-6xl">
-        {groups.map((g) => (
-          <div key={g.title}>
-            <div className="text-white/45 mb-3">{g.title}</div>
-            <ul className="space-y-1.5">
-              {g.links.map((x) => <li key={x.to}><Link to={to(x.to)} className="text-white hover:text-[#ff4306] transition-colors">{x.l}</Link></li>)}
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-x-6 sm:gap-8 max-w-6xl">
+        {groups.map((g, i) => (
+          <div key={g.title} className={i ? 'hidden sm:block' : 'row-span-2 sm:row-span-1'}>
+            <div className={head}>{g.title}</div>
+            <ul className={list}>
+              {g.links.map((x) => <li key={x.to}><Link to={to(x.to)} className={link}>{x.l}</Link></li>)}
             </ul>
           </div>
         ))}
         <div>
-          <div className="text-white/45 mb-3">{tx('Elsewhere', 'სხვაგან')}</div>
-          <ul className="space-y-1.5">
-            {ext.map((x) => <li key={x.l}><a href={x.href} target="_blank" rel="noopener noreferrer" className="text-white hover:text-[#ff4306] transition-colors">{x.l}<OutArrow className="ml-[0.4em]" /></a></li>)}
+          <div className={head}>{tx('Elsewhere', 'სხვაგან')}</div>
+          <ul className={list}>
+            {ext.map((x) => <li key={x.l}><a href={x.href} target="_blank" rel="noopener noreferrer" className={link}>{x.l}<OutArrow className="ml-[0.4em]" /></a></li>)}
           </ul>
         </div>
-        <div>
-          <div className="text-white/45 mb-3">{tx('My brand', 'ჩემი ბრენდი')}</div>
-          <a href="https://www.instagram.com/areuli.design/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-white hover:text-[#ff4306] transition-colors">
+        <div className="max-sm:mt-5">
+          <div className={head}>{tx('My brand', 'ჩემი ბრენდი')}</div>
+          <a href="https://www.instagram.com/areuli.design/" target="_blank" rel="noopener noreferrer" className="inline-flex max-sm:min-h-10 items-center gap-2 text-white hover:text-[#ff4306] transition-colors">
             <img src="/favicon-48.png" alt="" width="20" height="20" className="h-5 w-5 rounded" />
-            <span>areuli.design<OutArrow className="ml-[0.4em]" /></span>
+            <span className="whitespace-nowrap">areuli.design<OutArrow className="ml-[0.4em]" /></span>
           </a>
         </div>
-        <div className="col-span-2 sm:col-span-1 min-w-0">
-          <div className="text-white/45 mb-3">{tx('Say hello', 'მომწერე')}</div>
+        <div className="max-sm:order-first max-sm:col-span-2 max-sm:mb-8 max-sm:border-b max-sm:border-white/12 max-sm:pt-4 max-sm:pb-6 min-w-0">
+          <div className="max-sm:hidden text-white/45 mb-3">{tx('Say hello', 'მომწერე')}</div>
           {/* the address stays whole: its own row on a phone, never split mid-word */}
-          <a href={`mailto:${EMAIL}`} className="text-white hover:text-[#ff4306] transition-colors whitespace-nowrap">{EMAIL}</a>
-          <div className="text-white/55 mt-1.5">{tx('Georgia', 'საქართველო')}</div>
+          <a href={`mailto:${EMAIL}`} className={`${link} whitespace-nowrap max-sm:text-[17px]`}>{EMAIL}</a>
+          <div className="text-white/55 sm:mt-1.5">{tx('Georgia', 'საქართველო')}</div>
         </div>
       </div>
-      <div className="mt-16 pl-16 sm:pl-0 flex flex-wrap justify-between gap-2 text-white/45 text-[13px]">
+      <div className="mt-8 sm:mt-16 max-sm:border-t max-sm:border-white/12 max-sm:pt-5 flex justify-between gap-x-4 text-white/45 text-[12.5px] sm:text-[13px]">
         <span>{tx('Designed and developed by Salome Mosiava', 'დიზაინი და დეველოპმენტი: სალომე მოსიავა')}</span>
-        <span>© 2026</span>
+        <span className="whitespace-nowrap">© 2026</span>
       </div>
     </footer>
   );
 }
 
-/** Light shell for the redesigned pages: corner pills, floating CTA, footer */
+const Framed = createContext(false);
+/** What every light page is wrapped in. The frame itself stands once around all of them (SiteShell), so inside it this is only the page. */
 export function BakedShell({ children }: { children: ReactNode }) {
+  return useContext(Framed) ? <>{children}</> : <Frame>{children}</Frame>;
+}
+
+/**
+ * The frame as a route around the light pages: the bar, the WhatsApp tab and
+ * the footer stay where they are while the page between them changes. A page
+ * that is opened comes up in one short breath; the way back is instant, at the
+ * place it was left (components/scroll-to-top.tsx).
+ */
+export function SiteShell() {
+  const { pathname } = useLocation();
+  const type = useNavigationType();
+  const first = useRef(true);
+  const arrives = useMemo(() => !first.current && type !== 'POP', [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { first.current = false; }, []);
+  useEffect(() => {
+    // the other pages' chunks, quietly, once the first page has loaded and settled
+    const go = () => { void import('./page'); void fetchParts().catch(() => { /* fetched again when the page is opened */ }); };
+    let t = 0;
+    const later = () => { t = window.setTimeout(() => ('requestIdleCallback' in window ? requestIdleCallback(go, { timeout: 4000 }) : go()), 3000); };
+    if (document.readyState === 'complete') later(); else window.addEventListener('load', later, { once: true });
+    return () => { clearTimeout(t); window.removeEventListener('load', later); };
+  }, []);
+  return (
+    <Framed.Provider value>
+      <Frame>
+        <div key={pathname} className={arrives ? 'page-in' : undefined}><Outlet /></div>
+      </Frame>
+    </Framed.Provider>
+  );
+}
+
+/** Corner pills, the bar on a phone, the tab, the badge, the footer */
+function Frame({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
   const [paused, setPaused] = useState(false);
   const { lang } = useI18n();
   const footRef = useRef<HTMLElement>(null);
@@ -428,7 +447,7 @@ export function BakedShell({ children }: { children: ReactNode }) {
           <main id="main-content" tabIndex={-1} className="outline-none">
             {children}
           </main>
-          <SwingingBadge />
+          <SwingingBadge key={pathname} />
           {/* room at the end so the phone dock never sits on the last captions */}
           <div className="h-28 sm:h-16" />
           {STICKER && <ContactSticker />}

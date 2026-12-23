@@ -79,7 +79,7 @@ export function GooeyFilter({ tags, value, onChange, label, count, unit, allLabe
         {tags.filter((t) => t !== value).map((t) => (
           <motion.button key={t} type="button" layoutId={`chip-${t}`} layout="position" transition={spring}
             onClick={() => choose(t)} aria-pressed="false"
-            className="shrink-0 inline-flex items-center h-8 px-3.5 rounded-full text-[13px] leading-none whitespace-nowrap border border-[#111]/80 text-[#111] transition-colors hover:bg-[#111] hover:text-white outline-none focus-visible:shadow-[0_0_0_2px_#fff,0_0_0_4px_#111]">
+            className="tap shrink-0 inline-flex items-center h-8 px-3.5 rounded-full text-[13px] leading-none whitespace-nowrap border border-[#111]/80 text-[#111] transition-colors hover:bg-[#111] hover:text-white outline-none focus-visible:shadow-[0_0_0_2px_#fff,0_0_0_4px_#111]">
             {label(t)}
           </motion.button>
         ))}

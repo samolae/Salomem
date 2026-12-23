@@ -138,7 +138,7 @@ function SwapTile({ keys, onOpen, sizes = '(min-width: 768px) 50vw, 100vw', aspe
       <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 rounded-full bg-white/85 px-2 py-1.5 backdrop-blur-sm">
         {keys.map((kk, i) => (
           <button key={kk} type="button" onClick={() => setCur(i)} aria-label={tx(SHOTS[idx(kk)].en, SHOTS[idx(kk)].ka)} aria-pressed={i === cur}
-            className={`h-1.5 rounded-full transition-all duration-300 ${i === cur ? 'w-5 bg-[#0E4B48]' : 'w-1.5 bg-[#0E4B48]/30 hover:bg-[#0E4B48]/60'}`} />
+            className={`tap h-1.5 rounded-full transition-all duration-300 ${i === cur ? 'w-5 bg-[#0E4B48]' : 'w-1.5 bg-[#0E4B48]/30 hover:bg-[#0E4B48]/60'}`} />
         ))}
       </div>
     </div>

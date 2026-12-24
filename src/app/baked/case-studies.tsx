@@ -191,7 +191,8 @@ function ReelsCover({ bg, reels }: { bg: string; reels: string[] }) {
 }
 
 
-// the order on the Work pages, and of "Next project": brand and product work share the first two rows
+// the order on the Work pages, and of "Next project": brand and product work share the first two rows,
+// and a light cover follows the dark ones
 const STUDIES: Study[] = [
   ...(DASTURI_LIVE ? [{
     to: '/projects/dasturi', title: 'Dasturi',
@@ -226,20 +227,20 @@ const STUDIES: Study[] = [
     peek: unispaceLogin,
   },
   {
-    to: '/projects/scope', title: 'Scope',
-    en: 'Logo and identity for a Georgian marketing agency: an o that is a lens, built on an 8 unit grid and carried into motion and social.',
-    ka: 'ლოგო და იდენტობა ქართული მარკეტინგული სააგენტოსთვის: o, რომელიც ლინზაა, 8 მოდულის ბადეზე, მოუშენსა და სოც. მედიაში.',
-    tags: [{ en: 'Logo design', ka: 'ლოგოს დიზაინი' }, { en: 'Visual identity', ka: 'ვიზუალური იდენტობა' }, { en: 'Motion', ka: 'მოუშენი' }, { en: 'Social media', ka: 'სოციალური მედია' }],
-    cover: <ScopeCover />,
-    peek: '/cases/scope/casting.jpg',
-  },
-  {
     to: '/projects/gagua', title: 'Gagua Clinic',
     en: 'One clinic, many campaigns: Home Care, Born at Gagua, the Medical Concierge, the career page and a 30th anniversary New Year kit, each with its own hand-drawn voice.',
     ka: 'ერთი კლინიკა, ბევრი კამპანია: შინ ზრუნვა, „დავიბადე გაგუაში“, სამედიცინო კონსიერჟი, საკარიერო გვერდი და 30 წლის საახალწლო ნაკრები, თითო თავისი ხელწერით.',
     tags: [{ en: 'Brand campaigns', ka: 'ბრენდის კამპანიები' }, { en: 'Lettering', ka: 'ლეტერინგი' }, { en: 'Print', ka: 'ბეჭდვითი' }],
     cover: <GaguaLettering small />,
     peek: '/cases/gagua/ad-birth.jpg',
+  },
+  {
+    to: '/projects/scope', title: 'Scope',
+    en: 'Logo and identity for a Georgian marketing agency: an o that is a lens, built on an 8 unit grid and carried into motion and social.',
+    ka: 'ლოგო და იდენტობა ქართული მარკეტინგული სააგენტოსთვის: o, რომელიც ლინზაა, 8 მოდულის ბადეზე, მოუშენსა და სოც. მედიაში.',
+    tags: [{ en: 'Logo design', ka: 'ლოგოს დიზაინი' }, { en: 'Visual identity', ka: 'ვიზუალური იდენტობა' }, { en: 'Motion', ka: 'მოუშენი' }, { en: 'Social media', ka: 'სოციალური მედია' }],
+    cover: <ScopeCover />,
+    peek: '/cases/scope/casting.jpg',
   },
   {
     to: '/projects/zummo', title: 'Zummo Georgia',

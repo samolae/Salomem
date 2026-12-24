@@ -191,6 +191,7 @@ function ReelsCover({ bg, reels }: { bg: string; reels: string[] }) {
 }
 
 
+// the order on the Work pages, and of "Next project": brand and product work share the first two rows
 const STUDIES: Study[] = [
   ...(DASTURI_LIVE ? [{
     to: '/projects/dasturi', title: 'Dasturi',
@@ -207,6 +208,22 @@ const STUDIES: Study[] = [
     tags: [{ en: 'Branding', ka: 'ბრენდინგი' }, { en: 'Visual identity', ka: 'ვიზუალური იდენტობა' }, { en: 'Brand guidelines', ka: 'გაიდლაინი' }],
     cover: <HoverCover img="/cases/gv/lounge-1200.jpg" srcSet="/cases/gv/lounge-1200.jpg 1200w, /cases/gv/lounge.jpg 2400w" />,
     peek: '/cases/gv/corridor-1200.jpg',
+  },
+  {
+    to: '/projects/aurum', title: 'AURUM',
+    en: 'A crypto exchange for everyday investors: onboarding, trading and the wallet in one calm, trustworthy interface.',
+    ka: 'კრიპტოგაცვლა ყოველდღიური ინვესტორისთვის: რეგისტრაცია, ვაჭრობა და საფულე ერთ მშვიდ, სანდო ინტერფეისში.',
+    tags: [UX, { en: 'Product design', ka: 'პროდუქტის დიზაინი' }, { en: 'Fintech', ka: 'ფინტექი' }],
+    cover: <ScreensCover bg="linear-gradient(160deg,#17130a,#0a0a0d 70%)" glow="rgba(212,166,60,0.35)" screens={[`${CLD}/v1774016554/exchange_ggykpz.webp`, `${CLD}/v1774016548/login-_au5gne.webp`, screenAurumMainHQ]} />,
+    peek: `${CLD}/v1774016548/login-_au5gne.webp`,
+  },
+  {
+    to: '/projects/unispace', title: 'Unispace',
+    en: 'A student management platform for several roles at once: students, lecturers and administrators in one product.',
+    ka: 'სტუდენტების მართვის პლატფორმა რამდენიმე როლისთვის: სტუდენტები, ლექტორები და ადმინისტრაცია ერთ პროდუქტში.',
+    tags: [UX, { en: 'EdTech', ka: 'EdTech' }, { en: 'Web app', ka: 'ვებ აპლიკაცია' }],
+    cover: <UnispaceCover />,
+    peek: unispaceLogin,
   },
   {
     to: '/projects/scope', title: 'Scope',
@@ -274,28 +291,12 @@ const STUDIES: Study[] = [
     peek: adsMardi4,
   },
   {
-    to: '/projects/aurum', title: 'AURUM',
-    en: 'A crypto exchange for everyday investors: onboarding, trading and the wallet in one calm, trustworthy interface.',
-    ka: 'კრიპტოგაცვლა ყოველდღიური ინვესტორისთვის: რეგისტრაცია, ვაჭრობა და საფულე ერთ მშვიდ, სანდო ინტერფეისში.',
-    tags: [UX, { en: 'Product design', ka: 'პროდუქტის დიზაინი' }, { en: 'Fintech', ka: 'ფინტექი' }],
-    cover: <ScreensCover bg="linear-gradient(160deg,#17130a,#0a0a0d 70%)" glow="rgba(212,166,60,0.35)" screens={[`${CLD}/v1774016554/exchange_ggykpz.webp`, `${CLD}/v1774016548/login-_au5gne.webp`, screenAurumMainHQ]} />,
-    peek: `${CLD}/v1774016548/login-_au5gne.webp`,
-  },
-  {
     to: '/projects/schenker', title: 'Schenker',
     en: 'An enterprise logistics platform: shipments, parties and documents organised so dispatch teams move faster.',
     ka: 'კორპორატიული ლოჯისტიკის პლატფორმა: გზავნილები, მხარეები და დოკუმენტები ისე, რომ გუნდი უფრო სწრაფად მუშაობდეს.',
     tags: [UX, { en: 'Enterprise', ka: 'კორპორატიული' }, { en: 'Logistics', ka: 'ლოჯისტიკა' }],
     cover: <ScreensCover bg="linear-gradient(160deg,#eef2df,#cfd8ac)" screens={[`${CLD}/v1774041604/d4d1e42280872aa3079a1b940b29790994d2b241_jcnrf6.webp`, `${CLD}/v1774041563/78c6f45f9246b9cea5c0520f003d32cb8fb21ff1_kmea60.webp`, schenkerSendung]} />,
     peek: schenkerSendung,
-  },
-  {
-    to: '/projects/unispace', title: 'Unispace',
-    en: 'A student management platform for several roles at once: students, lecturers and administrators in one product.',
-    ka: 'სტუდენტების მართვის პლატფორმა რამდენიმე როლისთვის: სტუდენტები, ლექტორები და ადმინისტრაცია ერთ პროდუქტში.',
-    tags: [UX, { en: 'EdTech', ka: 'EdTech' }, { en: 'Web app', ka: 'ვებ აპლიკაცია' }],
-    cover: <UnispaceCover />,
-    peek: unispaceLogin,
   },
 ];
 /** how many cases there are, for the counts shown elsewhere (the Work folders) */
